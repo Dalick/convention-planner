@@ -265,32 +265,8 @@
           <textarea id="newEventNotes" rows="2" placeholder="e.g., Meet at front desk 15m early..." class="w-full px-3 py-2 rounded-xl bg-obsidian-950 border border-slate-700 text-slate-100 focus:outline-none focus:border-indigo-500"></textarea>
         </div>
 
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <div>
-            <label class="block text-[11px] font-semibold text-emerald-300 mb-1" for="newEventSean">Sean's Interest</label>
-            <select id="newEventSean" class="w-full px-2.5 py-2 rounded-xl bg-obsidian-950 border border-slate-700 text-slate-100 focus:outline-none focus:border-indigo-500">
-              <option value="">None</option><option value="Low">Low</option><option value="Medium">Medium</option><option value="High">High</option>
-            </select>
-          </div>
-          <div>
-            <label class="block text-[11px] font-semibold text-sky-300 mb-1" for="newEventLaura">Laura's Interest</label>
-            <select id="newEventLaura" class="w-full px-2.5 py-2 rounded-xl bg-obsidian-950 border border-slate-700 text-slate-100 focus:outline-none focus:border-indigo-500">
-              <option value="">None</option><option value="Low">Low</option><option value="Medium">Medium</option><option value="High">High</option>
-            </select>
-          </div>
-          <div>
-            <label class="block text-[11px] font-semibold text-amber-300 mb-1" for="newEventDave">Dave's Interest</label>
-            <select id="newEventDave" class="w-full px-2.5 py-2 rounded-xl bg-obsidian-950 border border-slate-700 text-slate-100 focus:outline-none focus:border-indigo-500">
-              <option value="">None</option><option value="Low">Low</option><option value="Medium">Medium</option><option value="High">High</option>
-            </select>
-          </div>
-          <div>
-            <label class="block text-[11px] font-semibold text-purple-300 mb-1" for="newEventScott">Scott's Interest</label>
-            <select id="newEventScott" class="w-full px-2.5 py-2 rounded-xl bg-obsidian-950 border border-slate-700 text-slate-100 focus:outline-none focus:border-indigo-500">
-              <option value="">None</option><option value="Low">Low</option><option value="Medium">Medium</option><option value="High">High</option>
-            </select>
-          </div>
-        </div>
+        <!-- Dynamic Member Interest Dropdowns -->
+        <div id="newEventInterestsGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
 
         <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-800">
           <button id="cancelAddEventBtn" type="button" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold transition">Cancel</button>
@@ -460,7 +436,7 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
     import {
-      getFirestore, doc, setDoc, deleteDoc, collection, onSnapshot, getDocs
+      getFirestore, doc, setDoc, deleteDoc, collection, onSnapshot, getDocs, getDoc
     } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
     import {
       getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged
@@ -670,6 +646,26 @@
       if ([...sel.options].some(o => o.value === activeUser)) sel.value = activeUser;
     }
 
+    function renderEventInterestInputs(eventObj = null) {
+      const grid = document.getElementById('newEventInterestsGrid');
+      if (!grid) return;
+      grid.innerHTML = getMemberKeys().map(k => {
+        const meta = getMemberMeta(k);
+        const val = eventObj ? (eventObj[k] || '') : '';
+        return `
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-200 mb-1">${escapeHTML(meta.label)}'s Interest</label>
+            <select data-event-interest-key="${escapeHTML(k)}" class="w-full px-2.5 py-2 rounded-xl bg-obsidian-950 border border-slate-700 text-slate-100 focus:outline-none focus:border-indigo-500">
+              <option value="" ${val === '' ? 'selected' : ''}>None</option>
+              <option value="Low" ${val === 'Low' ? 'selected' : ''}>Low</option>
+              <option value="Medium" ${val === 'Medium' ? 'selected' : ''}>Medium</option>
+              <option value="High" ${val === 'High' ? 'selected' : ''}>High</option>
+            </select>
+          </div>
+        `;
+      }).join('');
+    }
+
     function subscribeAllowedUsers() {
       if (!db || !isAdmin()) return;
       if (unsubAllowedUsers) unsubAllowedUsers();
@@ -719,7 +715,7 @@
     function getInterestBadgeHTML(personShort, level, colorClass) {
       if (!level) return '';
       const shortLevel = level === 'Medium' ? 'Med' : level;
-      return `<span class="px-1 py-0.2 rounded text-[9px] font-bold border ${colorClass}">${personShort}:${shortLevel}</span>`;
+      return `<span class="px-1 py-0.2 rounded text-[9px] font-bold border ${colorClass}">${escapeHTML(personShort)}:${escapeHTML(shortLevel)}</span>`;
     }
 
     function getDaysFromDates(startStr, endStr) {
@@ -901,12 +897,10 @@
       body.innerHTML = filtered.map(event => {
         const style = getTypeStyle(event.type);
         const daySessions = event.sessions.filter(s => s.day === state.day);
-        const badges = [
-          getInterestBadgeHTML('S', event.sean, 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40'),
-          getInterestBadgeHTML('L', event.laura, 'bg-sky-500/15 text-sky-300 border-sky-500/40'),
-          getInterestBadgeHTML('D', event.dave, 'bg-amber-500/15 text-amber-300 border-amber-500/40'),
-          getInterestBadgeHTML('Sc', event.scott, 'bg-purple-500/15 text-purple-300 border-purple-500/40')
-        ].filter(Boolean).join(' ');
+        const badges = getMemberKeys().map(k => {
+          const meta = getMemberMeta(k);
+          return getInterestBadgeHTML(meta.short, event[k], meta.pill);
+        }).filter(Boolean).join(' ');
 
         const barsHTML = daySessions.map(sess => {
           const leftPct = Math.max(0, ((sess.startMin - startMinBound) / totalMins) * 100);
@@ -1222,10 +1216,7 @@
       document.getElementById('newEventLocation').value = event.location || '';
       document.getElementById('newEventTicketStatus').value = event.ticketStatus || 'Not Purchased';
       document.getElementById('newEventNotes').value = event.notes || '';
-      document.getElementById('newEventSean').value = event.sean || '';
-      document.getElementById('newEventLaura').value = event.laura || '';
-      document.getElementById('newEventDave').value = event.dave || '';
-      document.getElementById('newEventScott').value = event.scott || '';
+      renderEventInterestInputs(event);
       document.getElementById('newEventLink').value = (event.links && event.links[0]) || '';
 
       const container = document.getElementById('eventSlotsContainer');
@@ -1484,7 +1475,6 @@
             const emailLower = (user.email || '').toLowerCase();
             if (db && emailLower) {
               try {
-                const { getDoc } = await import("https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js");
                 const allowSnap = await getDoc(doc(db, 'allowedUsers', emailLower));
                 if (allowSnap.exists()) {
                   const data = allowSnap.data() || {};
@@ -1620,6 +1610,7 @@
         document.getElementById('addEventModalTitle').textContent = 'Add New Event';
         document.getElementById('addEventForm').reset();
         document.getElementById('newEventCustomType').classList.add('hidden');
+        renderEventInterestInputs(null);
         document.getElementById('eventSlotsContainer').innerHTML = '';
         addEventSlotRow(state.day);
         document.getElementById('addEventError').classList.add('hidden');
@@ -1664,12 +1655,11 @@
           location: document.getElementById('newEventLocation').value.trim(),
           ticketStatus: document.getElementById('newEventTicketStatus').value || 'Not Purchased',
           notes: document.getElementById('newEventNotes').value.trim(),
-          sean: document.getElementById('newEventSean').value,
-          laura: document.getElementById('newEventLaura').value,
-          dave: document.getElementById('newEventDave').value,
-          scott: document.getElementById('newEventScott').value,
           links: linksOrdered.some(Boolean) ? linksOrdered : []
         };
+        document.querySelectorAll('#newEventInterestsGrid [data-event-interest-key]').forEach(sel => {
+          newEvt[sel.dataset.eventInterestKey] = sel.value;
+        });
         if (editingEventId) {
           const idx = customEvents.findIndex(ev => String(ev.id) === String(editingEventId));
           if (idx >= 0) customEvents[idx] = newEvt; else customEvents.push(newEvt);
