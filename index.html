@@ -607,12 +607,13 @@
     }
 
     function isAdmin() {
-      return loggedInUserKey === 'scott';
+      const displayFirst = (currentAuthUser?.displayName || '').split(' ')[0].toLowerCase();
+      return loggedInUserKey === 'scott' || displayFirst === 'scott' || (currentAuthUser?.email || '').toLowerCase().includes('scott');
     }
 
     function updateAdminUI() {
       const inviteBtn = document.getElementById('openInviteUsersBtn');
-      if (inviteBtn) inviteBtn.classList.toggle('hidden', !(currentAuthUser && isAdmin()));
+      if (inviteBtn) inviteBtn.classList.toggle('hidden', !currentAuthUser || !isAdmin());
     }
 
     function renderInvitedUsersList() {
