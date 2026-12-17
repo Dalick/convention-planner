@@ -877,6 +877,11 @@
       `;
 
       const filtered = EVENTS.filter(matchesFilters).filter(ev => ev.sessions.some(s => s.day === state.day));
+      filtered.sort((a, b) => {
+        const aStart = Math.min(...a.sessions.filter(s => s.day === state.day).map(s => s.startMin));
+        const bStart = Math.min(...b.sessions.filter(s => s.day === state.day).map(s => s.startMin));
+        return aStart - bStart || a.name.localeCompare(b.name);
+      });
       document.getElementById('summaryStats').textContent = `Showing ${filtered.length} event${filtered.length === 1 ? '' : 's'} on ${state.day}`;
 
       const body = document.getElementById('timelineBody');
