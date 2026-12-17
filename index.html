@@ -138,13 +138,7 @@
     <main class="flex-1 max-w-[1600px] w-full mx-auto px-3 sm:px-5 py-4 space-y-3">
       <!-- Legend -->
       <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
-        <div class="flex flex-wrap items-center gap-2">
-          <span class="font-semibold text-slate-300">Badges:</span>
-          <span class="px-1.5 py-0.5 rounded border bg-emerald-500/15 text-emerald-300 border-emerald-500/40 font-bold">S = Sean</span>
-          <span class="px-1.5 py-0.5 rounded border bg-sky-500/15 text-sky-300 border-sky-500/40 font-bold">L = Laura</span>
-          <span class="px-1.5 py-0.5 rounded border bg-amber-500/15 text-amber-300 border-amber-500/40 font-bold">D = Dave</span>
-          <span class="px-1.5 py-0.5 rounded border bg-purple-500/15 text-purple-300 border-purple-500/40 font-bold">Sc = Scott</span>
-        </div>
+        <div id="badgesLegendContainer" class="flex flex-wrap items-center gap-2"></div>
         <div id="summaryStats" class="text-[11px] font-semibold text-slate-400"></div>
       </div>
 
@@ -265,7 +259,6 @@
           <textarea id="newEventNotes" rows="2" placeholder="e.g., Meet at front desk 15m early..." class="w-full px-3 py-2 rounded-xl bg-obsidian-950 border border-slate-700 text-slate-100 focus:outline-none focus:border-indigo-500"></textarea>
         </div>
 
-        <!-- Dynamic Member Interest Dropdowns -->
         <div id="newEventInterestsGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
 
         <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-800">
@@ -407,17 +400,19 @@
         </div>
         <button id="closeInviteUsersModalBtn" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 text-lg leading-none">&times;</button>
       </div>
-      <form id="inviteUserForm" class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 text-xs">
-        <input id="inviteEmailInput" type="email" required placeholder="friend@gmail.com" class="flex-1 px-3 py-2 rounded-xl bg-obsidian-950 border border-slate-700 text-slate-100 focus:outline-none focus:border-purple-500">
-        <select id="inviteMemberKeySelect" class="px-2.5 py-2 rounded-xl bg-obsidian-950 border border-slate-700 text-slate-100 focus:outline-none focus:border-purple-500">
-          <option value="scott">Scott (Admin)</option>
-          <option value="sean">Sean</option>
-          <option value="laura">Laura</option>
-          <option value="dave">Dave</option>
-          <option value="__NEW__">+ New Member...</option>
-        </select>
-        <input id="inviteCustomNameInput" type="text" placeholder="Display name" class="hidden sm:w-28 px-2.5 py-2 rounded-xl bg-obsidian-950 border border-purple-500 text-slate-100 focus:outline-none">
-        <button type="submit" class="px-3.5 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold transition whitespace-nowrap">+ Invite</button>
+      <form id="inviteUserForm" class="space-y-2 text-xs">
+        <input id="inviteEmailInput" type="email" required placeholder="friend@gmail.com" class="w-full px-3 py-2 rounded-xl bg-obsidian-950 border border-slate-700 text-slate-100 focus:outline-none focus:border-purple-500">
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+          <select id="inviteMemberKeySelect" class="flex-1 px-2.5 py-2 rounded-xl bg-obsidian-950 border border-slate-700 text-slate-100 focus:outline-none focus:border-purple-500">
+            <option value="scott">Scott (Admin)</option>
+            <option value="sean">Sean</option>
+            <option value="laura">Laura</option>
+            <option value="dave">Dave</option>
+            <option value="__NEW__">+ New Member...</option>
+          </select>
+          <input id="inviteCustomNameInput" type="text" placeholder="Display name" class="hidden flex-1 px-2.5 py-2 rounded-xl bg-obsidian-950 border border-purple-500 text-slate-100 focus:outline-none">
+          <button type="submit" class="px-3.5 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold transition whitespace-nowrap">+ Invite</button>
+        </div>
       </form>
       <div id="inviteUsersError" class="hidden p-2 rounded-xl bg-rose-500/15 border border-rose-500/40 text-rose-300 text-[11px]"></div>
       <div class="space-y-1.5">
@@ -644,25 +639,16 @@
         return `<option value="${escapeHTML(k)}" class="bg-obsidian-900" ${k === activeUser ? 'selected' : ''}>${escapeHTML(meta.label)}${suffix}</option>`;
       }).join('');
       if ([...sel.options].some(o => o.value === activeUser)) sel.value = activeUser;
+      renderBadgesLegend();
     }
 
-    function renderEventInterestInputs(eventObj = null) {
-      const grid = document.getElementById('newEventInterestsGrid');
-      if (!grid) return;
-      grid.innerHTML = getMemberKeys().map(k => {
+    function renderBadgesLegend() {
+      const container = document.getElementById('badgesLegendContainer');
+      if (!container) return;
+      const keys = getMemberKeys();
+      container.innerHTML = `<span class="font-semibold text-slate-300">Badges:</span>` + keys.map(k => {
         const meta = getMemberMeta(k);
-        const val = eventObj ? (eventObj[k] || '') : '';
-        return `
-          <div>
-            <label class="block text-[11px] font-semibold text-slate-200 mb-1">${escapeHTML(meta.label)}'s Interest</label>
-            <select data-event-interest-key="${escapeHTML(k)}" class="w-full px-2.5 py-2 rounded-xl bg-obsidian-950 border border-slate-700 text-slate-100 focus:outline-none focus:border-indigo-500">
-              <option value="" ${val === '' ? 'selected' : ''}>None</option>
-              <option value="Low" ${val === 'Low' ? 'selected' : ''}>Low</option>
-              <option value="Medium" ${val === 'Medium' ? 'selected' : ''}>Medium</option>
-              <option value="High" ${val === 'High' ? 'selected' : ''}>High</option>
-            </select>
-          </div>
-        `;
+        return `<span class="px-1.5 py-0.5 rounded border font-bold ${meta.pill}">${escapeHTML(meta.short)} = ${escapeHTML(meta.label)}</span>`;
       }).join('');
     }
 
@@ -1866,6 +1852,7 @@
     populateHourSelects();
     renderConventionSelect();
     rebuildScheduleData();
+    renderBadgesLegend();
     renderDayTabs();
     renderTypeControls();
     renderTimeline();
