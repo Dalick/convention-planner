@@ -1267,31 +1267,90 @@
           rebuildScheduleData();
           renderTypeControls();
           renderTimeline();
-        },
-        err => console.warn('customEvents sync error:', err)
+        }
       );
 
       unsubPins = onSnapshot(
         collection(db, 'conventions', activeConventionId, 'pins'),
         snap => {
           const next = { scott: [], sean: [], laura: [], dave: [] };
-          snap.forEach(d => { next[d.id] = Array.isArray(d.data().sessions) ? d.data().sessions : []; });
+          snap.forEach(d => {
+            const data = d.data();
+            next[d.id] = Array.isArray(data?.sessions) ? data.sessions : [];
+          });
           groupPins = next;
           updatePinnedCounters();
           renderTimeline();
-        },
-        err => console.warn('pins sync error:', err)
+        }
       );
 
       unsubMembers = onSnapshot(
         collection(db, 'conventions', activeConventionId, 'members'),
         snap => {
-          const m = {};
-          snap.forEach(d => { m[d.id] = d.data(); });
-          dynamicMembers = m;
-        },
-        err => console.warn('members sync error:', err)
+          const next = {};
+          snap.forEach(d => { next[d.id] = d.data(); });
+          dynamicMembers = next;
+          renderTimeline();
+        }
       );
+    }
+
+    function unsubscribeAll() {
+      if (unsubConventions) { unsubConventions(); unsubConventions = null; }
+      if (unsubCustomEvents) { unsubCustomEvents(); unsubCustomEvents = null; }
+      if (unsubPins) { unsubPins(); unsubPins = null; }
+      if (unsubMembers) { unsubMembers(); unsubMembers = null; }
+    }
+
+    function subscribeConventions() {
+      if (!db) return;
+      if (unsubConventions) unsubConventions();
+      unsubConventions = onSnapshot(
+        collection(db, 'conventions'),
+        async snap => {
+          if (snap.empty) {
+            try { await setDoc(doc(db, 'conventions', DEFAULT_CAPTAINCON.id), DEFAULT_CAPTAINCON); } catch (e) {}
+            conventions = [DEFAULT_CAPTAINCON];
+          } else {
+            const list = [];
+            snap.forEach(d => list.push({ id: d.id, ...d.data() }));
+            conventions = list;
+          }
+          if (!conventions.some(c => c.id === activeConventionId)) {
+            activeConventionId = conventions[0].id;
+          }
+          renderConventionSelect();
+          subscribeActiveConvention();
+          rebuildScheduleData();
+          renderDayTabs();
+          renderTypeControls();
+          renderTimeline();
+          document.getElementById('syncDot').className = 'w-1.5 h-1.5 rounded-full bg-emerald-400';
+          document.getElementById('syncLabel').textContent = 'Live Cloud Sync';
+        },
+        err => {
+          console.warn('Conventions sync error:', err);
+          document.getElementById('syncDot').className = 'w-1.5 h-1.5 rounded-full bg-rose-400';
+          document.getElementById('syncLabel').textContent = 'Offline';
+        }
+      );
+    }
+
+    function clearAllData() {
+      conventions = [DEFAULT_CAPTAINCON];
+      activeConventionId = DEFAULT_CAPTAINCON.id;
+      customEvents = [];
+      groupPins = { scott: [], sean: [], laura: [], dave: [] };
+      dynamicMembers = {};
+      closeEventDrawer();
+      renderConventionSelect();
+      rebuildScheduleData();
+      renderDayTabs();
+      renderTypeControls();
+      updatePinnedCounters();
+      renderTimeline();
+      document.getElementById('syncDot').className = 'w-1.5 h-1.5 rounded-full bg-slate-500';
+      document.getElementById('syncLabel').textContent = 'Signed out';
     }
 
     function initFirebase() {
@@ -1309,6 +1368,10 @@
             if (USERS.includes(first)) loggedInUserKey = first;
             else loggedInUserKey = user.uid;
             activeUser = loggedInUserKey;
+            const userSel = document.getElementById('activeUserSelect');
+            if (userSel && [...userSel.options].some(o => o.value === activeUser)) {
+              userSel.value = activeUser;
+            }
             if (db) {
               try {
                 await setDoc(doc(db, 'conventions', activeConventionId, 'members', loggedInUserKey), {
@@ -1318,43 +1381,15 @@
                 }, { merge: true });
               } catch (e) {}
             }
+            subscribeConventions();
           } else {
             btn.textContent = 'Sign in';
+            unsubscribeAll();
+            clearAllData();
           }
           updatePinnedCounters();
           renderTimeline();
         });
-
-        unsubConventions = onSnapshot(
-          collection(db, 'conventions'),
-          async snap => {
-            if (snap.empty) {
-              try { await setDoc(doc(db, 'conventions', DEFAULT_CAPTAINCON.id), DEFAULT_CAPTAINCON); } catch (e) {}
-              conventions = [DEFAULT_CAPTAINCON];
-            } else {
-              const list = [];
-              snap.forEach(d => list.push({ id: d.id, ...d.data() }));
-              conventions = list;
-            }
-            if (!conventions.some(c => c.id === activeConventionId)) {
-              activeConventionId = conventions[0].id;
-            }
-            renderConventionSelect();
-            rebuildScheduleData();
-            renderDayTabs();
-            renderTypeControls();
-            renderTimeline();
-            document.getElementById('syncDot').className = 'w-1.5 h-1.5 rounded-full bg-emerald-400';
-            document.getElementById('syncLabel').textContent = 'Live Cloud Sync';
-          },
-          err => {
-            console.warn('Conventions sync error:', err);
-            document.getElementById('syncDot').className = 'w-1.5 h-1.5 rounded-full bg-rose-400';
-            document.getElementById('syncLabel').textContent = 'Offline';
-          }
-        );
-
-        subscribeActiveConvention();
       } catch (err) {
         console.warn('Firebase init error:', err);
       }
