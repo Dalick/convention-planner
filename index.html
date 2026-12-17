@@ -85,6 +85,7 @@
 
             <div class="flex items-center gap-1.5 pl-1 sm:pl-3 border-l border-slate-800">
               <select id="conventionSelect" class="px-2.5 py-1.5 rounded-xl bg-obsidian-900 border border-slate-700 text-slate-100 text-xs font-bold focus:outline-none focus:border-indigo-500"></select>
+              <button id="toggleAttendConBtn" type="button" class="hidden px-2.5 py-1.5 rounded-xl text-xs font-bold border transition whitespace-nowrap"></button>
               <button id="openAddConBtn" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-semibold transition whitespace-nowrap">+ New Con</button>
               <button id="openDeleteConBtn" type="button" class="px-2.5 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/30 border border-rose-500/30 text-rose-300 text-xs font-semibold transition whitespace-nowrap disabled:opacity-40 disabled:cursor-not-allowed">Delete</button>
             </div>
@@ -338,6 +339,20 @@
     </div>
   </div>
 
+  <!-- Admin Action Confirmation Modal -->
+  <div id="adminConfirmModal" class="hidden fixed inset-0 z-[60] flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="w-full max-w-sm rounded-2xl bg-obsidian-900 border border-rose-500/40 shadow-2xl p-5 space-y-4">
+      <div>
+        <h3 id="adminConfirmTitle" class="text-sm font-extrabold text-white">Confirm Action</h3>
+        <p id="adminConfirmMessage" class="text-xs text-slate-300 mt-1.5 leading-relaxed"></p>
+      </div>
+      <div class="flex items-center justify-end gap-2">
+        <button id="cancelAdminConfirmBtn" type="button" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition">Cancel</button>
+        <button id="acceptAdminConfirmBtn" type="button" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold transition">Confirm</button>
+      </div>
+    </div>
+  </div>
+
   <!-- CSV Import Modal -->
   <div id="importCsvModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
     <div class="w-full max-w-xl rounded-2xl bg-obsidian-900 border border-slate-700 shadow-2xl p-5 space-y-4">
@@ -416,8 +431,12 @@
       </form>
       <div id="inviteUsersError" class="hidden p-2 rounded-xl bg-rose-500/15 border border-rose-500/40 text-rose-300 text-[11px]"></div>
       <div class="space-y-1.5">
-        <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Invited Emails</div>
-        <div id="invitedUsersList" class="max-h-56 overflow-y-auto space-y-1.5 text-xs"></div>
+        <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Attending This Convention</div>
+        <div id="conAttendeesList" class="max-h-36 overflow-y-auto space-y-1.5 text-xs"></div>
+      </div>
+      <div class="space-y-1.5 pt-2 border-t border-slate-800">
+        <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Invited Emails (Global Access)</div>
+        <div id="invitedUsersList" class="max-h-40 overflow-y-auto space-y-1.5 text-xs"></div>
       </div>
       <div class="flex justify-end pt-2 border-t border-slate-800">
         <button id="doneInviteUsersBtn" type="button" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition">Done</button>
@@ -532,8 +551,10 @@
     let loggedInUserKey = 'scott';
     let editingEventId = null;
     let pendingDeleteEventId = null;
+    let pendingAdminAction = null;
     let compareMode = false;
     let dynamicMembers = {};
+    let currentAuthDisplayName = '';
     let customEvents = [];
     let groupPins = { scott: [], sean: [], laura: [], dave: [] };
 
@@ -616,6 +637,89 @@
     function updateAdminUI() {
       const inviteBtn = document.getElementById('openInviteUsersBtn');
       if (inviteBtn) inviteBtn.classList.toggle('hidden', !currentAuthUser || !isAdmin());
+      updateAttendConButton();
+    }
+
+    function isAttendingConvention(memberKey) {
+      return !!(dynamicMembers && Object.prototype.hasOwnProperty.call(dynamicMembers, memberKey));
+    }
+
+    function updateAttendConButton() {
+      const btn = document.getElementById('toggleAttendConBtn');
+      if (!btn) return;
+      if (!currentAuthUser) {
+        btn.classList.add('hidden');
+        return;
+      }
+      btn.classList.remove('hidden');
+      const attending = isAttendingConvention(loggedInUserKey);
+      if (attending) {
+        btn.textContent = 'Leave Con';
+        btn.title = 'Remove yourself from this convention';
+        btn.className = 'px-2.5 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/30 border border-amber-500/40 text-amber-300 text-xs font-bold transition whitespace-nowrap';
+      } else {
+        btn.textContent = '+ Join Con';
+        btn.title = 'Add yourself as attending this convention';
+        btn.className = 'px-2.5 py-1.5 rounded-xl bg-emerald-600/25 hover:bg-emerald-600/40 border border-emerald-500/40 text-emerald-300 text-xs font-bold transition whitespace-nowrap';
+      }
+    }
+
+    function renderConAttendeesList() {
+      const container = document.getElementById('conAttendeesList');
+      if (!container) return;
+      const keys = Object.keys(dynamicMembers || {});
+      if (!keys.length) {
+        container.innerHTML = `<div class="p-2.5 rounded-xl bg-obsidian-950 border border-slate-800 text-slate-400 text-[11px]">No one has joined this convention yet.</div>`;
+        return;
+      }
+      container.innerHTML = keys.sort().map(k => {
+        const meta = getMemberMeta(k);
+        return `
+          <div class="flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-obsidian-950 border border-slate-800">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="px-1.5 py-0.5 rounded border text-[10px] font-bold ${meta.pill}">${escapeHTML(meta.short)}</span>
+              <span class="truncate text-slate-200 font-medium">${escapeHTML(meta.label)}</span>
+            </div>
+            <button type="button" data-remove-attendee="${escapeHTML(k)}" class="text-rose-400 hover:text-rose-300 text-xs font-bold px-1.5 py-0.5 rounded hover:bg-rose-500/15 transition">Remove</button>
+          </div>
+        `;
+      }).join('');
+      container.querySelectorAll('[data-remove-attendee]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const memberKey = btn.dataset.removeAttendee;
+          if (!db || !memberKey) return;
+          const label = getMemberMeta(memberKey).label;
+          const conName = getActiveConvention().name;
+          openAdminConfirm(
+            `Remove ${label} from ${conName}?`,
+            `This will remove ${label} from "${conName}" and delete their pinned itinerary for this convention only. Their global invite and attendance at other conventions will remain intact.`,
+            'Remove from Con',
+            async () => {
+              try {
+                await deleteDoc(doc(db, 'conventions', activeConventionId, 'members', memberKey));
+                await deleteDoc(doc(db, 'conventions', activeConventionId, 'pins', memberKey));
+              } catch (err) {
+                const errBox = document.getElementById('inviteUsersError');
+                errBox.textContent = 'Could not remove attendee. Check Firestore rules.';
+                errBox.classList.remove('hidden');
+              }
+            }
+          );
+        });
+      });
+    }
+
+    function openAdminConfirm(title, message, confirmLabel, onConfirm) {
+      pendingAdminAction = onConfirm;
+      document.getElementById('adminConfirmTitle').textContent = title;
+      document.getElementById('adminConfirmMessage').textContent = message;
+      document.getElementById('acceptAdminConfirmBtn').textContent = confirmLabel || 'Confirm';
+      document.getElementById('adminConfirmModal').classList.remove('hidden');
+    }
+
+    function closeAdminConfirm() {
+      pendingAdminAction = null;
+      document.getElementById('adminConfirmModal').classList.add('hidden');
     }
 
     function renderInvitedUsersList() {
@@ -625,29 +729,122 @@
         container.innerHTML = `<div class="p-3 rounded-xl bg-obsidian-950 border border-slate-800 text-slate-400 text-[11px]">No emails invited yet. Add your email first before enabling strict Firestore rules.</div>`;
         return;
       }
+      const conName = getActiveConvention().name;
       container.innerHTML = allowedUsers.map(email => {
         const info = allowedUserDocs[email] || {};
-        const linkedLabel = info.displayName || (info.memberKey ? getMemberMeta(info.memberKey).label : 'Auto');
+        const memberKey = info.memberKey || '';
+        const linkedLabel = info.displayName || (memberKey ? getMemberMeta(memberKey).label : 'Auto');
+        const isAttending = memberKey ? isAttendingConvention(memberKey) : false;
         return `
-        <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-obsidian-950 border border-slate-800">
-          <div class="min-w-0 flex-1">
-            <div class="truncate text-slate-200 font-medium">${escapeHTML(email)}</div>
-            <div class="text-[10px] text-purple-300 font-semibold">Linked to: ${escapeHTML(linkedLabel)}</div>
+        <div class="flex flex-col gap-1.5 px-3 py-2 rounded-xl bg-obsidian-950 border border-slate-800">
+          <div class="min-w-0 flex items-center justify-between gap-2">
+            <div class="min-w-0 flex-1">
+              <div class="truncate text-slate-200 font-medium">${escapeHTML(email)}</div>
+              <div class="text-[10px] text-purple-300 font-semibold">Linked to: ${escapeHTML(linkedLabel)}</div>
+            </div>
+            ${memberKey ? `
+              <label class="shrink-0 flex items-center gap-1.5 cursor-pointer select-none px-2 py-1 rounded-lg border text-[10px] font-bold transition ${isAttending ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300' : 'bg-slate-900 border-slate-700 text-slate-400 hover:text-slate-200'}">
+                <input type="checkbox" class="accent-emerald-500 w-3.5 h-3.5 cursor-pointer" data-toggle-con-key="${escapeHTML(memberKey)}" data-toggle-con-name="${escapeHTML(linkedLabel)}" ${isAttending ? 'checked' : ''}>
+                <span>Attending</span>
+              </label>
+            ` : ''}
           </div>
-          <button type="button" data-remove-email="${escapeHTML(email)}" class="text-rose-400 hover:text-rose-300 text-xs font-bold px-1.5 py-0.5 rounded hover:bg-rose-500/15 transition">Remove</button>
+          <div class="flex items-center justify-end gap-2 pt-1 border-t border-slate-800/70">
+            <button type="button" data-remove-email="${escapeHTML(email)}" class="text-amber-300 hover:text-amber-200 text-[10px] font-bold px-1.5 py-0.5 rounded hover:bg-amber-500/15 transition">Remove Invite</button>
+            <button type="button" data-delete-user-email="${escapeHTML(email)}" data-delete-user-key="${escapeHTML(memberKey)}" data-delete-user-name="${escapeHTML(linkedLabel)}" class="text-rose-400 hover:text-rose-300 text-[10px] font-bold px-1.5 py-0.5 rounded hover:bg-rose-500/15 transition">Remove from App</button>
+          </div>
         </div>`;
       }).join('');
+      container.querySelectorAll('[data-toggle-con-key]').forEach(chk => {
+        chk.addEventListener('change', async () => {
+          const memberKey = chk.dataset.toggleConKey;
+          const displayName = chk.dataset.toggleConName || memberKey;
+          if (!db || !memberKey) return;
+          if (chk.checked) {
+            try {
+              const payload = {
+                displayName,
+                shortCode: USER_META[memberKey]?.short || displayName.slice(0, 2)
+              };
+              if (!USER_META[memberKey]) {
+                payload.pill = pickUnusedMemberPill(memberKey);
+              }
+              await setDoc(doc(db, 'conventions', activeConventionId, 'members', memberKey), payload, { merge: true });
+            } catch (err) {
+              chk.checked = false;
+              const errBox = document.getElementById('inviteUsersError');
+              errBox.textContent = 'Could not add user to this convention. Check Firestore rules.';
+              errBox.classList.remove('hidden');
+            }
+          } else {
+            // Keep checked until admin confirms removal
+            chk.checked = true;
+            openAdminConfirm(
+              `Remove ${displayName} from ${conName}?`,
+              `This will remove ${displayName} from "${conName}" and delete their pinned itinerary for this convention only. Their global invite and attendance at other conventions will remain intact.`,
+              'Remove from Con',
+              async () => {
+                try {
+                  await deleteDoc(doc(db, 'conventions', activeConventionId, 'members', memberKey));
+                  await deleteDoc(doc(db, 'conventions', activeConventionId, 'pins', memberKey));
+                } catch (err) {
+                  const errBox = document.getElementById('inviteUsersError');
+                  errBox.textContent = 'Could not remove attendee. Check Firestore rules.';
+                  errBox.classList.remove('hidden');
+                }
+              }
+            );
+          }
+        });
+      });
       container.querySelectorAll('[data-remove-email]').forEach(btn => {
-        btn.addEventListener('click', async () => {
+        btn.addEventListener('click', () => {
           const email = btn.dataset.removeEmail;
           if (!db || !email) return;
-          try {
-            await deleteDoc(doc(db, 'allowedUsers', email));
-          } catch (err) {
-            const errBox = document.getElementById('inviteUsersError');
-            errBox.textContent = 'Could not remove email. Check Firestore rules.';
-            errBox.classList.remove('hidden');
-          }
+          openAdminConfirm(
+            'Remove Invite?',
+            `This will remove the invite for "${email}". They will no longer be able to sign in and access the app, but their existing attendance and pinned itineraries in conventions will be kept.`,
+            'Remove Invite',
+            async () => {
+              try {
+                await deleteDoc(doc(db, 'allowedUsers', email));
+              } catch (err) {
+                const errBox = document.getElementById('inviteUsersError');
+                errBox.textContent = 'Could not remove email. Check Firestore rules.';
+                errBox.classList.remove('hidden');
+              }
+            }
+          );
+        });
+      });
+      container.querySelectorAll('[data-delete-user-email]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const email = btn.dataset.deleteUserEmail;
+          const memberKey = btn.dataset.deleteUserKey;
+          const label = btn.dataset.deleteUserName || email;
+          if (!db || !email) return;
+          openAdminConfirm(
+            `Completely Remove ${label}?`,
+            `This will revoke the invite for "${email}" AND remove ${label} (including their pinned itineraries) from EVERY convention in the app. This cannot be undone.`,
+            'Remove Completely',
+            async () => {
+              try {
+                await deleteDoc(doc(db, 'allowedUsers', email));
+                if (memberKey) {
+                  for (const con of conventions) {
+                    try {
+                      await deleteDoc(doc(db, 'conventions', con.id, 'members', memberKey));
+                      await deleteDoc(doc(db, 'conventions', con.id, 'pins', memberKey));
+                    } catch (e) {}
+                  }
+                }
+              } catch (err) {
+                const errBox = document.getElementById('inviteUsersError');
+                errBox.textContent = 'Could not completely remove user. Check Firestore rules.';
+                errBox.classList.remove('hidden');
+              }
+            }
+          );
         });
       });
     }
@@ -700,13 +897,17 @@
     }
 
     function getMemberKeys() {
-      const keys = new Set(USERS);
-      Object.keys(dynamicMembers || {}).forEach(k => keys.add(k));
-      return [...keys];
+      const keys = Object.keys(dynamicMembers || {});
+      if (keys.length) return keys.sort();
+      return [];
     }
 
     function getMemberMeta(key) {
-      if (USER_META[key]) return USER_META[key];
+      if (USER_META[key]) return {
+        ...USER_META[key],
+        label: dynamicMembers[key]?.displayName || USER_META[key].label,
+        short: dynamicMembers[key]?.shortCode || USER_META[key].short
+      };
       const m = dynamicMembers[key];
       let pill = m?.pill;
       if (!pill) {
@@ -1429,6 +1630,8 @@
           const next = {};
           snap.forEach(d => { next[d.id] = d.data(); });
           dynamicMembers = next;
+          updateAttendConButton();
+          renderConAttendeesList();
           renderActiveUserSelect();
           renderTimeline();
         }
@@ -1522,23 +1725,15 @@
             if (matchedKey) loggedInUserKey = matchedKey;
             else if (USERS.includes(first)) loggedInUserKey = first;
             else loggedInUserKey = user.uid;
+            currentAuthDisplayName = matchedName || (user.displayName || 'Guest').split(' ')[0];
             activeUser = loggedInUserKey;
             renderActiveUserSelect();
-            if (db) {
-              try {
-                const finalName = matchedName || (user.displayName || 'Guest').split(' ')[0];
-                await setDoc(doc(db, 'conventions', activeConventionId, 'members', loggedInUserKey), {
-                  displayName: finalName,
-                  shortCode: finalName.slice(0, 2),
-                  uid: user.uid
-                }, { merge: true });
-              } catch (e) {}
-            }
             subscribeConventions();
             subscribeAllowedUsers();
           } else {
             btn.textContent = 'Sign in';
             allowedUsers = [];
+            currentAuthDisplayName = '';
             unsubscribeAll();
             clearAllData();
           }
@@ -1569,6 +1764,30 @@
         renderDayTabs();
         renderTypeControls();
         renderTimeline();
+      });
+
+      document.getElementById('toggleAttendConBtn').addEventListener('click', async () => {
+        if (!currentAuthUser || !db) return;
+        const attending = isAttendingConvention(loggedInUserKey);
+        try {
+          if (attending) {
+            await deleteDoc(doc(db, 'conventions', activeConventionId, 'members', loggedInUserKey));
+            await deleteDoc(doc(db, 'conventions', activeConventionId, 'pins', loggedInUserKey));
+          } else {
+            const finalName = currentAuthDisplayName || (USER_META[loggedInUserKey]?.label) || (currentAuthUser.displayName || 'Guest').split(' ')[0];
+            const payload = {
+              displayName: finalName,
+              shortCode: USER_META[loggedInUserKey]?.short || finalName.slice(0, 2),
+              uid: currentAuthUser.uid
+            };
+            if (!USER_META[loggedInUserKey]) {
+              payload.pill = pickUnusedMemberPill(loggedInUserKey);
+            }
+            await setDoc(doc(db, 'conventions', activeConventionId, 'members', loggedInUserKey), payload, { merge: true });
+          }
+        } catch (err) {
+          console.warn('Toggle attend error:', err);
+        }
       });
 
       document.getElementById('activeUserSelect').addEventListener('change', e => {
@@ -1718,6 +1937,14 @@
       });
       document.getElementById('confirmDeleteEventBtn').addEventListener('click', confirmDeleteEvent);
 
+      // Admin Action Confirmation Modal
+      document.getElementById('cancelAdminConfirmBtn').addEventListener('click', closeAdminConfirm);
+      document.getElementById('acceptAdminConfirmBtn').addEventListener('click', async () => {
+        const fn = pendingAdminAction;
+        closeAdminConfirm();
+        if (typeof fn === 'function') await fn();
+      });
+
       // Add Convention Modal
       document.getElementById('openAddConBtn').addEventListener('click', () => {
         document.getElementById('addConForm').reset();
@@ -1848,6 +2075,7 @@
       });
       document.getElementById('openInviteUsersBtn')?.addEventListener('click', () => {
         document.getElementById('inviteUsersError').classList.add('hidden');
+        renderConAttendeesList();
         renderInvitedUsersList();
         document.getElementById('inviteUsersModal').classList.remove('hidden');
       });
