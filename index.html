@@ -423,16 +423,16 @@
 
   <!-- Invite Users Modal (Admin Only) -->
   <div id="inviteUsersModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-    <div class="w-full max-w-md rounded-2xl bg-obsidian-900 border border-purple-500/40 shadow-2xl p-5 space-y-4">
-      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
-        <div>
-          <h3 class="text-sm font-extrabold text-white">Invite Users (Admin)</h3>
-          <p class="text-[11px] text-slate-400">Manage Google emails allowed to access the planner.</p>
-        </div>
-        <button id="closeInviteUsersModalBtn" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 text-lg leading-none">&times;</button>
-      </div>
-      <form id="inviteUserForm" class="flex items-center gap-2 text-xs">
+      <form id="inviteUserForm" class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 text-xs">
         <input id="inviteEmailInput" type="email" required placeholder="friend@gmail.com" class="flex-1 px-3 py-2 rounded-xl bg-obsidian-950 border border-slate-700 text-slate-100 focus:outline-none focus:border-purple-500">
+        <select id="inviteMemberKeySelect" class="px-2.5 py-2 rounded-xl bg-obsidian-950 border border-slate-700 text-slate-100 focus:outline-none focus:border-purple-500">
+          <option value="scott">Scott (Admin)</option>
+          <option value="sean">Sean</option>
+          <option value="laura">Laura</option>
+          <option value="dave">Dave</option>
+          <option value="__NEW__">+ New Member...</option>
+        </select>
+        <input id="inviteCustomNameInput" type="text" placeholder="Display name" class="hidden sm:w-28 px-2.5 py-2 rounded-xl bg-obsidian-950 border border-purple-500 text-slate-100 focus:outline-none">
         <button type="submit" class="px-3.5 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold transition whitespace-nowrap">+ Invite</button>
       </form>
       <div id="inviteUsersError" class="hidden p-2 rounded-xl bg-rose-500/15 border border-rose-500/40 text-rose-300 text-[11px]"></div>
@@ -523,7 +523,7 @@
     let unsubMembers = null;
     let unsubAllowedUsers = null;
     let allowedUsers = [];
-
+    let allowedUserDocs = {};
     let conventions = [DEFAULT_CAPTAINCON];
     let activeConventionId = DEFAULT_CAPTAINCON.id;
     let activeUser = 'scott';
@@ -623,12 +623,18 @@
         container.innerHTML = `<div class="p-3 rounded-xl bg-obsidian-950 border border-slate-800 text-slate-400 text-[11px]">No emails invited yet. Add your email first before enabling strict Firestore rules.</div>`;
         return;
       }
-      container.innerHTML = allowedUsers.map(email => `
+      container.innerHTML = allowedUsers.map(email => {
+        const info = allowedUserDocs[email] || {};
+        const linkedLabel = info.displayName || (info.memberKey ? getMemberMeta(info.memberKey).label : 'Auto');
+        return `
         <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-obsidian-950 border border-slate-800">
-          <span class="truncate text-slate-200 font-medium">${escapeHTML(email)}</span>
+          <div class="min-w-0 flex-1">
+            <div class="truncate text-slate-200 font-medium">${escapeHTML(email)}</div>
+            <div class="text-[10px] text-purple-300 font-semibold">Linked to: ${escapeHTML(linkedLabel)}</div>
+          </div>
           <button type="button" data-remove-email="${escapeHTML(email)}" class="text-rose-400 hover:text-rose-300 text-xs font-bold px-1.5 py-0.5 rounded hover:bg-rose-500/15 transition">Remove</button>
-        </div>
-      `).join('');
+        </div>`;
+      }).join('');
       container.querySelectorAll('[data-remove-email]').forEach(btn => {
         btn.addEventListener('click', async () => {
           const email = btn.dataset.removeEmail;
@@ -644,6 +650,18 @@
       });
     }
 
+    function renderActiveUserSelect() {
+      const sel = document.getElementById('activeUserSelect');
+      if (!sel) return;
+      const keys = getMemberKeys();
+      sel.innerHTML = keys.map(k => {
+        const meta = getMemberMeta(k);
+        const suffix = k === 'scott' ? ' (Admin)' : '';
+        return `<option value="${escapeHTML(k)}" class="bg-obsidian-900" ${k === activeUser ? 'selected' : ''}>${escapeHTML(meta.label)}${suffix}</option>`;
+      }).join('');
+      if ([...sel.options].some(o => o.value === activeUser)) sel.value = activeUser;
+    }
+
     function subscribeAllowedUsers() {
       if (!db || !isAdmin()) return;
       if (unsubAllowedUsers) unsubAllowedUsers();
@@ -651,8 +669,13 @@
         collection(db, 'allowedUsers'),
         snap => {
           const list = [];
-          snap.forEach(d => list.push(d.id));
+          const docs = {};
+          snap.forEach(d => {
+            list.push(d.id);
+            docs[d.id] = d.data() || {};
+          });
           allowedUsers = list.sort();
+          allowedUserDocs = docs;
           renderInvitedUsersList();
         },
         err => console.warn('allowedUsers sync error:', err)
@@ -1057,7 +1080,7 @@
         `;
       }).join('');
 
-      const interestRowsHTML = ['sean', 'laura', 'dave', 'scott'].map(person => {
+      const interestRowsHTML = getMemberKeys().map(person => {
         const currentVal = event[person] || '';
         const canSet = isAdmin() || person === loggedInUserKey;
         const levels = [
@@ -1072,7 +1095,7 @@
             <div class="flex items-center gap-1">
               ${levels.map(l => {
                 const active = currentVal === l.val;
-                return `<button type="button" data-interest-person="${person}" data-interest-val="${l.val}" ${canSet ? '' : 'disabled'} class="px-2 py-0.5 rounded text-[10px] font-bold border transition ${active ? 'bg-indigo-600 border-indigo-400 text-white' : 'bg-obsidian-900 border-slate-700 text-slate-400 hover:text-white'} ${canSet ? '' : 'opacity-40 cursor-not-allowed'}">${l.label}</button>`;
+                return `<button type="button" data-interest-person="${escapeHTML(person)}" data-interest-val="${l.val}" ${canSet ? '' : 'disabled'} class="px-2 py-0.5 rounded text-[10px] font-bold border transition ${active ? 'bg-indigo-600 border-indigo-400 text-white' : 'bg-obsidian-900 border-slate-700 text-slate-400 hover:text-white'} ${canSet ? '' : 'opacity-40 cursor-not-allowed'}">${l.label}</button>`;
               }).join('')}
             </div>
           </div>
@@ -1367,6 +1390,7 @@
           const next = {};
           snap.forEach(d => { next[d.id] = d.data(); });
           dynamicMembers = next;
+          renderActiveUserSelect();
           renderTimeline();
         }
       );
@@ -1442,19 +1466,32 @@
           const btn = document.getElementById('authActionBtn');
           if (user) {
             btn.textContent = 'Sign out';
+            let matchedKey = null;
+            let matchedName = null;
+            const emailLower = (user.email || '').toLowerCase();
+            if (db && emailLower) {
+              try {
+                const { getDoc } = await import("https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js");
+                const allowSnap = await getDoc(doc(db, 'allowedUsers', emailLower));
+                if (allowSnap.exists()) {
+                  const data = allowSnap.data() || {};
+                  if (data.memberKey) matchedKey = data.memberKey;
+                  if (data.displayName) matchedName = data.displayName;
+                }
+              } catch (e) {}
+            }
             const first = (user.displayName || 'Guest').split(' ')[0].toLowerCase();
-            if (USERS.includes(first)) loggedInUserKey = first;
+            if (matchedKey) loggedInUserKey = matchedKey;
+            else if (USERS.includes(first)) loggedInUserKey = first;
             else loggedInUserKey = user.uid;
             activeUser = loggedInUserKey;
-            const userSel = document.getElementById('activeUserSelect');
-            if (userSel && [...userSel.options].some(o => o.value === activeUser)) {
-              userSel.value = activeUser;
-            }
+            renderActiveUserSelect();
             if (db) {
               try {
+                const finalName = matchedName || (user.displayName || 'Guest').split(' ')[0];
                 await setDoc(doc(db, 'conventions', activeConventionId, 'members', loggedInUserKey), {
-                  displayName: (user.displayName || 'Guest').split(' ')[0],
-                  shortCode: (user.displayName || 'G').slice(0, 2),
+                  displayName: finalName,
+                  shortCode: finalName.slice(0, 2),
                   uid: user.uid
                 }, { merge: true });
               } catch (e) {}
@@ -1768,6 +1805,9 @@
 
       // Invite Users Modal (Admin Only)
       const closeInviteModal = () => document.getElementById('inviteUsersModal').classList.add('hidden');
+      document.getElementById('inviteMemberKeySelect')?.addEventListener('change', e => {
+        document.getElementById('inviteCustomNameInput')?.classList.toggle('hidden', e.target.value !== '__NEW__');
+      });
       document.getElementById('openInviteUsersBtn')?.addEventListener('click', () => {
         document.getElementById('inviteUsersError').classList.add('hidden');
         renderInvitedUsersList();
@@ -1780,14 +1820,38 @@
         const errBox = document.getElementById('inviteUsersError');
         errBox.classList.add('hidden');
         const email = document.getElementById('inviteEmailInput').value.trim().toLowerCase();
+        const keySel = document.getElementById('inviteMemberKeySelect').value;
+        const customName = document.getElementById('inviteCustomNameInput').value.trim();
         if (!email || !db) return;
+        let memberKey = keySel;
+        let displayName = getMemberMeta(keySel).label;
+        if (keySel === '__NEW__') {
+          if (!customName) {
+            errBox.textContent = 'Please enter a display name for the new member.';
+            errBox.classList.remove('hidden');
+            return;
+          }
+          memberKey = customName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || `member-${Date.now()}`;
+          displayName = customName;
+        }
         try {
           await setDoc(doc(db, 'allowedUsers', email), {
             email,
+            memberKey,
+            displayName,
             addedBy: currentAuthUser?.email || 'admin',
             addedAt: new Date().toISOString()
           });
+          if (keySel === '__NEW__') {
+            await setDoc(doc(db, 'conventions', activeConventionId, 'members', memberKey), {
+              displayName,
+              shortCode: displayName.slice(0, 2)
+            }, { merge: true });
+          }
           document.getElementById('inviteEmailInput').value = '';
+          document.getElementById('inviteCustomNameInput').value = '';
+          document.getElementById('inviteCustomNameInput').classList.add('hidden');
+          document.getElementById('inviteMemberKeySelect').value = 'sean';
         } catch (err) {
           errBox.textContent = 'Could not add invite. Check Firestore rules.';
           errBox.classList.remove('hidden');
