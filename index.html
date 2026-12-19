@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Gaming Convention Schedule & Overlap Planner</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%236366f1'/%3E%3Cstop offset='100%25' stop-color='%239333ea'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='8' fill='url(%23g)'/%3E%3Cg transform='translate(4 4)' fill='none'%3E%3Crect x='2.5' y='4.5' width='19' height='17' rx='3.2' stroke='%23ffffff' stroke-width='2'/%3E%3Cpath d='M2.5 7.7C2.5 5.93 3.93 4.5 5.7 4.5H18.3C20.07 4.5 21.5 5.93 21.5 7.7V9.5H2.5V7.7Z' fill='%23ffffff'/%3E%3Crect x='7' y='1.8' width='2.4' height='4.4' rx='1.2' fill='%23ffffff'/%3E%3Crect x='14.6' y='1.8' width='2.4' height='4.4' rx='1.2' fill='%23ffffff'/%3E%3Cpath fill-rule='evenodd' clip-rule='evenodd' d='M12 10.6L16.9 13.3V17.7L12 20.3L7.1 17.7V13.3L12 10.6ZM12 12.7L9.3 17.3H14.7L12 12.7Z' fill='%23ffffff'/%3E%3C/g%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -33,9 +34,15 @@
       background-color: #090b10;
       color: #e2e8f0;
     }
+    select,
+    option,
     input[type="date"],
     input[type="time"] {
       color-scheme: dark;
+    }
+    option {
+      background-color: #0f131a;
+      color: #f1f5f9;
     }
     input[type="date"]::-webkit-calendar-picker-indicator,
     input[type="time"]::-webkit-calendar-picker-indicator {
@@ -52,12 +59,17 @@
     ::-webkit-scrollbar-track { background: #0f131a; }
     ::-webkit-scrollbar-thumb { background: #273144; border-radius: 9999px; }
     ::-webkit-scrollbar-thumb:hover { background: #3b4963; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    button, select, a, label, [data-open-event] {
+      touch-action: manipulation;
+    }
 
     @media print {
       body { background: #ffffff !important; color: #0f172a !important; }
       #appShell, #eventDrawer, #eventDrawerBackdrop, #itineraryDrawer, #itineraryBackdrop,
       #addEventModal, #addConModal, #deleteConModal, #deleteEventModal, #importCsvModal,
-      #profileModal, #inviteUsersModal, #slotTooltip {
+      #profileModal, #inviteUsersModal, #slotTooltip, #appToast {
         display: none !important;
       }
       #printArea { display: block !important; padding: 16px; }
@@ -67,13 +79,39 @@
 <body class="min-h-screen antialiased selection:bg-indigo-500/40 selection:text-white">
   <div id="appShell" class="flex flex-col min-h-screen">
     <!-- Top Header -->
-    <header class="sticky top-0 z-30 border-b border-slate-800/80 bg-obsidian-950/95 backdrop-blur-md">
-      <div class="max-w-[1600px] mx-auto px-3 sm:px-5 py-3 flex flex-col gap-3">
+    <header id="appHeader" class="sticky top-0 z-30 border-b border-slate-800/80 bg-obsidian-950/95 backdrop-blur-md transition-transform duration-200 ease-out will-change-transform">
+      <!-- Slim Compact Bar (shown when header is collapsed) -->
+      <div id="headerSlimBar" class="hidden max-w-[1600px] mx-auto px-2.5 sm:px-5 h-11 flex items-center justify-between gap-2">
+        <button id="expandHeaderBtn" type="button" class="shrink-0 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100 text-[11px] font-bold flex items-center gap-1.5 transition whitespace-nowrap" title="Show header controls & filters">
+          <span aria-hidden="true" class="text-xs leading-none">&#9776;</span>
+          <span>Menu</span>
+          <span id="activeFilterBadge" class="hidden px-1.5 py-0.2 rounded-full bg-indigo-500 text-white text-[9px] font-extrabold">0</span>
+        </button>
+
+        <div id="compactDayTabsContainer" class="flex-1 min-w-0 flex items-center gap-1 overflow-x-auto no-scrollbar py-1"></div>
+
+        <button id="openItineraryCompactBtn" type="button" class="shrink-0 px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-bold flex items-center gap-1.5 transition whitespace-nowrap" title="Open My Itinerary">
+          <span class="hidden sm:inline">Itinerary</span>
+          <span class="sm:hidden">Plan</span>
+          <span id="pinnedCountBadgeCompact" class="px-1.5 py-0.2 rounded-full bg-white/20 text-[10px] font-extrabold">0</span>
+        </button>
+      </div>
+
+      <!-- Full Expanded Header Panel -->
+      <div id="headerFullPanel" class="max-w-[1600px] mx-auto px-3 sm:px-5 py-3 flex flex-col gap-3">
         <!-- Row 1: Brand + Convention Switcher + User + Actions -->
         <div class="flex flex-wrap items-center justify-between gap-2.5">
           <div class="flex flex-wrap items-center gap-2.5">
             <div class="flex items-center gap-2">
-              <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-lg shadow-indigo-950/60 font-extrabold text-white text-sm">C</div>
+              <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-lg shadow-indigo-950/60 shrink-0" aria-hidden="true">
+                <svg viewBox="0 0 24 24" class="w-6 h-6" fill="none">
+                  <rect x="2.5" y="4.5" width="19" height="17" rx="3.2" stroke="#ffffff" stroke-width="2" />
+                  <path d="M2.5 7.7C2.5 5.93 3.93 4.5 5.7 4.5H18.3C20.07 4.5 21.5 5.93 21.5 7.7V9.5H2.5V7.7Z" fill="#ffffff" />
+                  <rect x="7" y="1.8" width="2.4" height="4.4" rx="1.2" fill="#ffffff" />
+                  <rect x="14.6" y="1.8" width="2.4" height="4.4" rx="1.2" fill="#ffffff" />
+                  <path fill-rule="evenodd" clip-rule="evenodd" d="M12 10.6L16.9 13.3V17.7L12 20.3L7.1 17.7V13.3L12 10.6ZM12 12.7L9.3 17.3H14.7L12 12.7Z" fill="#ffffff" />
+                </svg>
+              </div>
               <div>
                 <h1 class="text-sm sm:text-base font-extrabold text-white leading-tight">Convention Planner</h1>
                 <div class="flex items-center gap-1.5 text-[10px] text-slate-400">
@@ -83,8 +121,9 @@
               </div>
             </div>
 
-            <div class="flex items-center gap-1.5 pl-1 sm:pl-3 border-l border-slate-800">
+            <div class="flex flex-wrap items-center gap-1.5 pl-1 sm:pl-3 border-l border-slate-800">
               <select id="conventionSelect" class="px-2.5 py-1.5 rounded-xl bg-obsidian-900 border border-slate-700 text-slate-100 text-xs font-bold focus:outline-none focus:border-indigo-500"></select>
+              <button id="setDefaultConBtn" type="button" class="hidden px-2.5 py-1.5 rounded-xl text-xs font-bold border transition whitespace-nowrap"></button>
               <button id="toggleAttendConBtn" type="button" class="hidden px-2.5 py-1.5 rounded-xl text-xs font-bold border transition whitespace-nowrap"></button>
               <button id="openAddConBtn" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-semibold transition whitespace-nowrap">+ New Con</button>
               <button id="openDeleteConBtn" type="button" class="px-2.5 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/30 border border-rose-500/30 text-rose-300 text-xs font-semibold transition whitespace-nowrap disabled:opacity-40 disabled:cursor-not-allowed">Delete</button>
@@ -96,10 +135,10 @@
             <div class="flex items-center gap-1.5 px-2 py-1 rounded-xl bg-obsidian-900 border border-slate-700">
               <span class="text-[11px] font-semibold text-slate-400">Me:</span>
               <select id="activeUserSelect" class="bg-transparent text-xs font-bold text-white focus:outline-none cursor-pointer">
-                <option value="scott" class="bg-obsidian-900">Scott (Admin)</option>
-                <option value="sean" class="bg-obsidian-900">Sean</option>
-                <option value="laura" class="bg-obsidian-900">Laura</option>
-                <option value="dave" class="bg-obsidian-900">Dave</option>
+                <option value="scott" class="bg-obsidian-900 text-slate-100">Scott (Admin)</option>
+                <option value="sean" class="bg-obsidian-900 text-slate-100">Sean</option>
+                <option value="laura" class="bg-obsidian-900 text-slate-100">Laura</option>
+                <option value="dave" class="bg-obsidian-900 text-slate-100">Dave</option>
               </select>
               <button id="editProfileBtn" type="button" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[10px] font-semibold text-slate-300 transition">Edit</button>
               <button id="authActionBtn" type="button" class="px-2 py-0.5 rounded bg-indigo-600/30 hover:bg-indigo-600/50 border border-indigo-500/40 text-[10px] font-bold text-indigo-200 transition">Sign in</button>
@@ -107,11 +146,12 @@
 
             <button id="openAddEventBtn" type="button" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-lg shadow-emerald-950/50 transition whitespace-nowrap">+ Add Event</button>
             <button id="openImportCsvBtn" type="button" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-bold transition whitespace-nowrap">Import CSV</button>
-            <button id="openInviteUsersBtn" type="button" class="hidden px-3 py-1.5 rounded-xl bg-purple-600/25 hover:bg-purple-600/40 border border-purple-500/40 text-purple-200 text-xs font-bold transition whitespace-nowrap">Invite Users</button>
+            <button id="openInviteUsersBtn" type="button" title="Manage users, invites, attendance, and default conventions" class="hidden px-3 py-1.5 rounded-xl bg-purple-600/25 hover:bg-purple-600/40 border border-purple-500/40 text-purple-200 text-xs font-bold transition whitespace-nowrap">Users</button>
             <button id="openItineraryBtn" type="button" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow-lg shadow-indigo-950/50 transition flex items-center gap-1.5 whitespace-nowrap">
               <span>My Itinerary</span>
               <span id="pinnedCountBadge" class="px-1.5 py-0.5 rounded-full bg-white/20 text-[10px] font-extrabold">0</span>
             </button>
+            <button id="collapseHeaderBtn" type="button" title="Collapse header for more schedule space" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 hover:text-white text-xs font-bold transition whitespace-nowrap">&#9650; Hide</button>
           </div>
         </div>
 
@@ -144,9 +184,9 @@
       </div>
 
       <!-- Timeline Grid -->
-      <div class="rounded-2xl border border-slate-800 bg-obsidian-900/70 overflow-hidden shadow-2xl">
-        <div class="overflow-x-auto">
-          <div id="timelineWrapper" class="min-w-[920px]">
+      <div class="rounded-2xl border border-slate-800 bg-obsidian-900/70 overflow-hidden shadow-2xl isolate">
+        <div id="timelineScrollBox" class="overflow-x-auto">
+          <div id="timelineWrapper" class="min-w-[820px] sm:min-w-[920px]">
             <div id="timelineHeader" class="flex border-b border-slate-800 bg-obsidian-950 sticky top-0 z-10"></div>
             <div id="timelineBody" class="divide-y divide-slate-800/70"></div>
           </div>
@@ -159,7 +199,7 @@
   <div id="slotTooltip" class="hidden fixed z-50 w-72 p-3.5 rounded-2xl bg-obsidian-950/95 border border-slate-700 shadow-2xl pointer-events-none text-xs space-y-2 backdrop-blur-md"></div>
 
   <!-- Event Details Drawer -->
-  <div id="eventDrawerBackdrop" class="hidden fixed inset-0 z-40 bg-black/60 backdrop-blur-sm"></div>
+  <div id="eventDrawerBackdrop" class="hidden fixed inset-0 z-40 bg-black/25"></div>
   <aside id="eventDrawer" class="hidden fixed right-0 top-0 bottom-0 z-50 w-full max-w-md bg-obsidian-900 border-l border-slate-800 shadow-2xl flex flex-col">
     <div class="px-5 py-4 border-b border-slate-800 flex items-start justify-between gap-2">
       <div class="space-y-1">
@@ -405,13 +445,13 @@
     </div>
   </div>
 
-  <!-- Invite Users Modal (Admin Only) -->
+  <!-- Manage Users Modal (Admin Only) -->
   <div id="inviteUsersModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-    <div class="w-full max-w-md rounded-2xl bg-obsidian-900 border border-slate-700 shadow-2xl p-5 space-y-4">
+    <div class="w-full max-w-md max-h-[90vh] overflow-y-auto rounded-2xl bg-obsidian-900 border border-slate-700 shadow-2xl p-5 space-y-4">
       <div class="flex items-center justify-between border-b border-slate-800 pb-3">
         <div>
-          <h3 class="text-sm font-extrabold text-white">Invite Users</h3>
-          <p class="text-[11px] text-slate-400">Add Google email addresses and link them to member slots.</p>
+          <h3 class="text-sm font-extrabold text-white">Manage Users</h3>
+          <p class="text-[11px] text-slate-400">Invite Google accounts, link member slots, manage attendance, and set default conventions.</p>
         </div>
         <button id="closeInviteUsersModalBtn" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 text-lg leading-none">&times;</button>
       </div>
@@ -436,7 +476,7 @@
       </div>
       <div class="space-y-1.5 pt-2 border-t border-slate-800">
         <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Invited Emails (Global Access)</div>
-        <div id="invitedUsersList" class="max-h-40 overflow-y-auto space-y-1.5 text-xs"></div>
+        <div id="invitedUsersList" class="max-h-60 overflow-y-auto space-y-1.5 text-xs"></div>
       </div>
       <div class="flex justify-end pt-2 border-t border-slate-800">
         <button id="doneInviteUsersBtn" type="button" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition">Done</button>
@@ -446,6 +486,9 @@
 
   <!-- Printable Area -->
   <div id="printArea" class="hidden"></div>
+
+  <!-- Toast Notification -->
+  <div id="appToast" class="hidden fixed bottom-4 right-4 z-[70] max-w-sm px-3.5 py-2.5 rounded-xl bg-obsidian-950/95 border border-slate-700 shadow-2xl text-xs font-semibold text-slate-100 backdrop-blur-md"></div>
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
@@ -543,10 +586,18 @@
     let unsubPins = null;
     let unsubMembers = null;
     let unsubAllowedUsers = null;
+    let unsubUserPrefs = null;
     let allowedUsers = [];
     let allowedUserDocs = {};
+    let allUserPrefsByEmail = {};
     let conventions = [DEFAULT_CAPTAINCON];
     let activeConventionId = DEFAULT_CAPTAINCON.id;
+    let lastBuiltConventionId = null;
+    let userDefaultConventionId = null;
+    let userDefaultPrefLoaded = false;
+    let hasResolvedInitialCon = false;
+    let resolvingInitialCon = false;
+    let toastTimer = null;
     let activeUser = 'scott';
     let loggedInUserKey = 'scott';
     let editingEventId = null;
@@ -569,8 +620,47 @@
       search: '',
       groupInterest: 'all',
       typeFilter: 'ALL',
-      activeEventId: null
+      activeEventId: null,
+      activeConflictSessionId: null
     };
+
+    function isCompactViewport() {
+      return window.innerWidth < 1024 || window.innerHeight < 520;
+    }
+
+    let lastIsCompact = isCompactViewport();
+    let headerExpanded = !lastIsCompact;
+    let lastScrollY = 0;
+
+    function canUseMouseHover() {
+      return window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+    }
+
+    function showHeaderBar() {
+      const header = document.getElementById('appHeader');
+      if (header) header.classList.remove('-translate-y-full');
+    }
+
+    function applyHeaderState() {
+      const slimBar = document.getElementById('headerSlimBar');
+      const fullPanel = document.getElementById('headerFullPanel');
+      if (!slimBar || !fullPanel) return;
+      slimBar.classList.toggle('hidden', headerExpanded);
+      fullPanel.classList.toggle('hidden', !headerExpanded);
+      showHeaderBar();
+      updateActiveFilterBadge();
+    }
+
+    function updateActiveFilterBadge() {
+      const badge = document.getElementById('activeFilterBadge');
+      if (!badge) return;
+      let count = 0;
+      if (state.search) count++;
+      if (state.groupInterest && state.groupInterest !== 'all') count++;
+      if (state.typeFilter && state.typeFilter !== 'ALL') count++;
+      badge.textContent = String(count);
+      badge.classList.toggle('hidden', count === 0);
+    }
 
     function escapeHTML(str) {
       return String(str ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
@@ -634,10 +724,291 @@
       return loggedInUserKey === 'scott' || displayFirst === 'scott' || (currentAuthUser?.email || '').toLowerCase().includes('scott');
     }
 
+    function showToast(message, tone = 'info') {
+      const toast = document.getElementById('appToast');
+      if (!toast) return;
+      const styles = {
+        info: 'border-indigo-500/50 text-indigo-200',
+        success: 'border-emerald-500/50 text-emerald-200',
+        warn: 'border-amber-500/50 text-amber-200'
+      };
+      toast.className = `fixed bottom-4 right-4 z-[70] max-w-sm px-3.5 py-2.5 rounded-xl bg-obsidian-950/95 border shadow-2xl text-xs font-semibold backdrop-blur-md ${styles[tone] || styles.info}`;
+      toast.textContent = message;
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+        toastTimer = null;
+      }, 3600);
+    }
+
+    function getLocalDefaultConKey() {
+      return currentAuthUser?.uid ? `convPlanner_defaultCon_${currentAuthUser.uid}` : null;
+    }
+
+    function readLocalDefaultCon() {
+      const key = getLocalDefaultConKey();
+      if (!key) return null;
+      try { return localStorage.getItem(key) || null; } catch (e) { return null; }
+    }
+
+    function writeLocalDefaultCon(conId) {
+      const key = getLocalDefaultConKey();
+      if (!key) return;
+      try {
+        if (conId) localStorage.setItem(key, conId);
+        else localStorage.removeItem(key);
+      } catch (e) {}
+    }
+
+    function updateDefaultConButton() {
+      const btn = document.getElementById('setDefaultConBtn');
+      if (!btn) return;
+      if (!currentAuthUser) {
+        btn.classList.add('hidden');
+        return;
+      }
+      btn.classList.remove('hidden');
+      const isDefault = Boolean(userDefaultConventionId && userDefaultConventionId === activeConventionId);
+      if (isDefault) {
+        btn.textContent = '★ Default';
+        btn.title = 'This convention opens automatically when you sign in';
+        btn.className = 'px-2.5 py-1.5 rounded-xl bg-amber-500/15 border border-amber-500/40 text-amber-300 text-xs font-bold transition whitespace-nowrap cursor-default';
+      } else {
+        btn.textContent = '☆ Set Default';
+        btn.title = 'Make this convention open automatically when you sign in';
+        btn.className = 'px-2.5 py-1.5 rounded-xl bg-obsidian-900 hover:bg-slate-800 border border-slate-700 hover:border-amber-500/40 text-slate-300 hover:text-amber-300 text-xs font-bold transition whitespace-nowrap';
+      }
+    }
+
+    function getEffectiveDefaultForUser(email, memberKey = '') {
+      const emailLower = String(email || '').toLowerCase();
+      const allowDoc = allowedUserDocs[emailLower] || {};
+      let prefDoc = allUserPrefsByEmail[emailLower] || null;
+      if (!prefDoc && memberKey) {
+        const matches = Object.values(allUserPrefsByEmail).filter(p => p && p.memberKey === memberKey);
+        if (matches.length) {
+          matches.sort((a, b) => String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')));
+          prefDoc = matches[0];
+        }
+      }
+      const prefTs = prefDoc?.updatedAt || '';
+      const allowTs = allowDoc?.defaultUpdatedAt || '';
+      let chosen = null;
+      if (prefDoc && allowTs) {
+        chosen = prefTs >= allowTs ? prefDoc.defaultConventionId : allowDoc.defaultConventionId;
+      } else if (prefDoc && Object.prototype.hasOwnProperty.call(prefDoc, 'defaultConventionId')) {
+        chosen = prefDoc.defaultConventionId;
+      } else if (Object.prototype.hasOwnProperty.call(allowDoc, 'defaultConventionId')) {
+        chosen = allowDoc.defaultConventionId;
+      }
+      if (!chosen || !conventions.some(c => c.id === chosen)) return '';
+      return chosen;
+    }
+
+    async function adminSetUserDefaultConvention(email, memberKey, label, conId) {
+      if (!db || !email) return;
+      const emailLower = email.toLowerCase();
+      const normalizedId = conId || null;
+      const now = new Date().toISOString();
+      const errBox = document.getElementById('inviteUsersError');
+      if (errBox) errBox.classList.add('hidden');
+      try {
+        await setDoc(doc(db, 'allowedUsers', emailLower), {
+          defaultConventionId: normalizedId,
+          defaultUpdatedAt: now
+        }, { merge: true });
+        if (allowedUserDocs[emailLower]) {
+          allowedUserDocs[emailLower].defaultConventionId = normalizedId;
+          allowedUserDocs[emailLower].defaultUpdatedAt = now;
+        }
+        const prefEntry = allUserPrefsByEmail[emailLower];
+        if (prefEntry?.uid) {
+          await setDoc(doc(db, 'userPreferences', prefEntry.uid), {
+            defaultConventionId: normalizedId,
+            memberKey: memberKey || prefEntry.memberKey || '',
+            email: emailLower,
+            updatedAt: now
+          }, { merge: true });
+          prefEntry.defaultConventionId = normalizedId;
+          prefEntry.updatedAt = now;
+        }
+        if (currentAuthUser && emailLower === (currentAuthUser.email || '').toLowerCase()) {
+          userDefaultConventionId = normalizedId;
+          writeLocalDefaultCon(normalizedId);
+          renderConventionSelect();
+        }
+        const displayName = label || emailLower;
+        if (normalizedId) {
+          const conName = conventions.find(c => c.id === normalizedId)?.name || 'Convention';
+          showToast(`${displayName}'s default login convention set to "${conName}".`, 'success');
+        } else {
+          showToast(`Cleared default login convention for ${displayName} (auto).`, 'info');
+        }
+      } catch (err) {
+        console.warn('Could not set user default convention:', err);
+        if (errBox) {
+          errBox.textContent = 'Could not update default convention. Check Firestore rules.';
+          errBox.classList.remove('hidden');
+        }
+      }
+    }
+
+    async function loadUserDefaultConvention() {
+      if (!currentAuthUser) {
+        userDefaultConventionId = null;
+        userDefaultPrefLoaded = true;
+        return null;
+      }
+      let prefDoc = null;
+      let allowDoc = null;
+      if (db) {
+        const emailLower = (currentAuthUser.email || '').toLowerCase();
+        await Promise.all([
+          getDoc(doc(db, 'userPreferences', currentAuthUser.uid))
+            .then(snap => { if (snap.exists()) prefDoc = snap.data() || null; })
+            .catch(err => console.warn('Could not read userPreferences (using local fallback):', err)),
+          emailLower
+            ? getDoc(doc(db, 'allowedUsers', emailLower))
+                .then(snap => { if (snap.exists()) allowDoc = snap.data() || null; })
+                .catch(err => console.warn('Could not read allowedUsers default:', err))
+            : Promise.resolve()
+        ]);
+      }
+      const hasPrefKey = Boolean(prefDoc && Object.prototype.hasOwnProperty.call(prefDoc, 'defaultConventionId'));
+      const hasAllowKey = Boolean(allowDoc && Object.prototype.hasOwnProperty.call(allowDoc, 'defaultConventionId'));
+      let found = null;
+      let resolvedFromCloud = false;
+      if (hasPrefKey && hasAllowKey) {
+        const prefTs = prefDoc.updatedAt || '';
+        const allowTs = allowDoc.defaultUpdatedAt || '';
+        found = prefTs >= allowTs ? prefDoc.defaultConventionId : allowDoc.defaultConventionId;
+        resolvedFromCloud = true;
+      } else if (hasPrefKey) {
+        found = prefDoc.defaultConventionId;
+        resolvedFromCloud = true;
+      } else if (hasAllowKey) {
+        found = allowDoc.defaultConventionId;
+        resolvedFromCloud = true;
+      }
+      if (resolvedFromCloud) {
+        found = found ? String(found) : null;
+        writeLocalDefaultCon(found);
+      } else {
+        found = readLocalDefaultCon();
+      }
+      userDefaultConventionId = found;
+      userDefaultPrefLoaded = true;
+      return found;
+    }
+
+    async function saveUserDefaultConvention(conId, { silent = false } = {}) {
+      if (!currentAuthUser || !conId) return;
+      userDefaultConventionId = conId;
+      writeLocalDefaultCon(conId);
+      renderConventionSelect();
+      const conName = conventions.find(c => c.id === conId)?.name || 'Convention';
+      if (!db) {
+        if (!silent) showToast(`"${conName}" set as your default login convention.`, 'success');
+        return;
+      }
+      try {
+        await setDoc(doc(db, 'userPreferences', currentAuthUser.uid), {
+          defaultConventionId: conId,
+          memberKey: loggedInUserKey,
+          email: (currentAuthUser.email || '').toLowerCase(),
+          updatedAt: new Date().toISOString()
+        }, { merge: true });
+        if (!silent) showToast(`"${conName}" set as your default login convention.`, 'success');
+      } catch (err) {
+        console.warn('Could not save userPreferences to Firestore (saved locally):', err);
+        if (!silent) showToast(`"${conName}" saved on this device. Add Firestore rule for userPreferences to sync across devices.`, 'warn');
+      }
+    }
+
+    async function clearUserDefaultConvention() {
+      userDefaultConventionId = null;
+      writeLocalDefaultCon(null);
+      if (db && currentAuthUser) {
+        try {
+          await setDoc(doc(db, 'userPreferences', currentAuthUser.uid), {
+            defaultConventionId: null,
+            updatedAt: new Date().toISOString()
+          }, { merge: true });
+        } catch (err) {
+          console.warn('Could not clear userPreferences in Firestore:', err);
+        }
+      }
+      renderConventionSelect();
+    }
+
+    async function getUserAttendingConventionIds() {
+      if (!db || !loggedInUserKey || !conventions.length) return [];
+      const checks = await Promise.all(
+        conventions.map(async c => {
+          try {
+            const snap = await getDoc(doc(db, 'conventions', c.id, 'members', loggedInUserKey));
+            return snap.exists() ? c.id : null;
+          } catch (err) {
+            return null;
+          }
+        })
+      );
+      return checks.filter(Boolean);
+    }
+
+    async function resolveInitialConventionAfterLogin() {
+      if (!currentAuthUser || hasResolvedInitialCon || resolvingInitialCon || !conventions.length) return;
+      resolvingInitialCon = true;
+      const resolvingForUid = currentAuthUser.uid;
+      try {
+        if (!userDefaultPrefLoaded) {
+          await loadUserDefaultConvention();
+        }
+        const attendingIds = await getUserAttendingConventionIds();
+        if (!currentAuthUser || currentAuthUser.uid !== resolvingForUid) return;
+
+        let targetId = null;
+        if (userDefaultConventionId && conventions.some(c => c.id === userDefaultConventionId)) {
+          targetId = userDefaultConventionId;
+        } else if (attendingIds.length === 1) {
+          targetId = attendingIds[0];
+          await saveUserDefaultConvention(targetId, { silent: true });
+        } else if (attendingIds.length > 1) {
+          targetId = attendingIds[0];
+        } else {
+          targetId = conventions.some(c => c.id === activeConventionId)
+            ? activeConventionId
+            : conventions[0].id;
+        }
+
+        activeConventionId = targetId;
+        hasResolvedInitialCon = true;
+      } catch (err) {
+        console.warn('Initial convention resolution error:', err);
+        hasResolvedInitialCon = true;
+        if (!conventions.some(c => c.id === activeConventionId)) {
+          activeConventionId = conventions[0].id;
+        }
+      } finally {
+        resolvingInitialCon = false;
+      }
+
+      if (!currentAuthUser || currentAuthUser.uid !== resolvingForUid) return;
+      renderConventionSelect();
+      subscribeActiveConvention();
+      rebuildScheduleData();
+      renderDayTabs();
+      renderTypeControls();
+      renderTimeline();
+      document.getElementById('syncDot').className = 'w-1.5 h-1.5 rounded-full bg-emerald-400';
+      document.getElementById('syncLabel').textContent = 'Live Cloud Sync';
+    }
+
     function updateAdminUI() {
       const inviteBtn = document.getElementById('openInviteUsersBtn');
       if (inviteBtn) inviteBtn.classList.toggle('hidden', !currentAuthUser || !isAdmin());
       updateAttendConButton();
+      updateDefaultConButton();
     }
 
     function isAttendingConvention(memberKey) {
@@ -735,6 +1106,7 @@
         const memberKey = info.memberKey || '';
         const linkedLabel = info.displayName || (memberKey ? getMemberMeta(memberKey).label : 'Auto');
         const isAttending = memberKey ? isAttendingConvention(memberKey) : false;
+        const effectiveDefault = getEffectiveDefaultForUser(email, memberKey);
         return `
         <div class="flex flex-col gap-1.5 px-3 py-2 rounded-xl bg-obsidian-950 border border-slate-800">
           <div class="min-w-0 flex items-center justify-between gap-2">
@@ -749,12 +1121,29 @@
               </label>
             ` : ''}
           </div>
+          <div class="flex items-center justify-between gap-2 pt-1 border-t border-slate-800/70">
+            <span class="text-[10px] font-semibold text-slate-400 whitespace-nowrap">Default Con:</span>
+            <select data-default-con-email="${escapeHTML(email)}" data-default-con-key="${escapeHTML(memberKey)}" data-default-con-name="${escapeHTML(linkedLabel)}" class="min-w-0 flex-1 max-w-[195px] px-2 py-1 rounded-lg bg-obsidian-900 border border-slate-700 text-slate-100 text-[10px] font-semibold focus:outline-none focus:border-purple-500">
+              <option value="">Auto (single con)</option>
+              ${conventions.map(c => `<option value="${escapeHTML(c.id)}" ${c.id === effectiveDefault ? 'selected' : ''}>${escapeHTML(c.name)}</option>`).join('')}
+            </select>
+          </div>
           <div class="flex items-center justify-end gap-2 pt-1 border-t border-slate-800/70">
             <button type="button" data-remove-email="${escapeHTML(email)}" class="text-amber-300 hover:text-amber-200 text-[10px] font-bold px-1.5 py-0.5 rounded hover:bg-amber-500/15 transition">Remove Invite</button>
             <button type="button" data-delete-user-email="${escapeHTML(email)}" data-delete-user-key="${escapeHTML(memberKey)}" data-delete-user-name="${escapeHTML(linkedLabel)}" class="text-rose-400 hover:text-rose-300 text-[10px] font-bold px-1.5 py-0.5 rounded hover:bg-rose-500/15 transition">Remove from App</button>
           </div>
         </div>`;
       }).join('');
+      container.querySelectorAll('[data-default-con-email]').forEach(sel => {
+        sel.addEventListener('change', async () => {
+          await adminSetUserDefaultConvention(
+            sel.dataset.defaultConEmail,
+            sel.dataset.defaultConKey,
+            sel.dataset.defaultConName,
+            sel.value
+          );
+        });
+      });
       container.querySelectorAll('[data-toggle-con-key]').forEach(chk => {
         chk.addEventListener('change', async () => {
           const memberKey = chk.dataset.toggleConKey;
@@ -856,7 +1245,7 @@
       sel.innerHTML = keys.map(k => {
         const meta = getMemberMeta(k);
         const suffix = k === 'scott' ? ' (Admin)' : '';
-        return `<option value="${escapeHTML(k)}" class="bg-obsidian-900" ${k === activeUser ? 'selected' : ''}>${escapeHTML(meta.label)}${suffix}</option>`;
+        return `<option value="${escapeHTML(k)}" class="bg-obsidian-900 text-slate-100" ${k === activeUser ? 'selected' : ''}>${escapeHTML(meta.label)}${suffix}</option>`;
       }).join('');
       if ([...sel.options].some(o => o.value === activeUser)) sel.value = activeUser;
       renderBadgesLegend();
@@ -875,6 +1264,7 @@
     function subscribeAllowedUsers() {
       if (!db || !isAdmin()) return;
       if (unsubAllowedUsers) unsubAllowedUsers();
+      if (unsubUserPrefs) unsubUserPrefs();
       unsubAllowedUsers = onSnapshot(
         collection(db, 'allowedUsers'),
         snap => {
@@ -889,6 +1279,24 @@
           renderInvitedUsersList();
         },
         err => console.warn('allowedUsers sync error:', err)
+      );
+      unsubUserPrefs = onSnapshot(
+        collection(db, 'userPreferences'),
+        snap => {
+          const next = {};
+          snap.forEach(d => {
+            const data = d.data() || {};
+            const emailLower = String(data.email || '').toLowerCase();
+            if (!emailLower) return;
+            const existing = next[emailLower];
+            if (!existing || String(data.updatedAt || '') >= String(existing.updatedAt || '')) {
+              next[emailLower] = { uid: d.id, ...data };
+            }
+          });
+          allUserPrefsByEmail = next;
+          renderInvitedUsersList();
+        },
+        err => console.warn('userPreferences list sync error:', err)
       );
     }
 
@@ -964,7 +1372,9 @@
       DAYS = Array.isArray(con.days) && con.days.length ? [...con.days] : ['Friday', 'Saturday', 'Sunday'];
       START_HOUR = typeof con.startHour === 'number' ? con.startHour : 9;
       END_HOUR = typeof con.endHour === 'number' ? con.endHour : 24;
-      if (!DAYS.includes(state.day)) state.day = DAYS[0];
+      const switchedCon = lastBuiltConventionId !== activeConventionId;
+      lastBuiltConventionId = activeConventionId;
+      if (switchedCon || !DAYS.includes(state.day)) state.day = DAYS[0];
 
       const map = new Map();
       customEvents.forEach(ev => map.set(String(ev.id), ev));
@@ -1012,6 +1422,12 @@
           });
         });
 
+        const dayOrder = (d) => {
+          const idx = DAYS.indexOf(d);
+          return idx >= 0 ? idx : DAYS.length;
+        };
+        sessions.sort((a, b) => dayOrder(a.day) - dayOrder(b.day) || a.startMin - b.startMin);
+
         EVENTS.push({
           ...raw,
           sessions,
@@ -1022,23 +1438,41 @@
 
     function renderConventionSelect() {
       const sel = document.getElementById('conventionSelect');
-      sel.innerHTML = conventions.map(c => `<option value="${escapeHTML(c.id)}" ${c.id === activeConventionId ? 'selected' : ''}>${escapeHTML(c.name)}</option>`).join('');
+      sel.innerHTML = conventions.map(c => {
+        const isDefault = Boolean(currentAuthUser && userDefaultConventionId && c.id === userDefaultConventionId);
+        const label = isDefault ? `${c.name} ★` : c.name;
+        return `<option value="${escapeHTML(c.id)}" ${c.id === activeConventionId ? 'selected' : ''}>${escapeHTML(label)}</option>`;
+      }).join('');
       document.getElementById('openDeleteConBtn').disabled = conventions.length <= 1;
+      updateDefaultConButton();
     }
 
     function renderDayTabs() {
-      const container = document.getElementById('dayTabsContainer');
-      container.innerHTML = DAYS.map(d => {
-        const active = d === state.day;
-        return `<button type="button" data-day="${escapeHTML(d)}" class="px-3 py-1.5 rounded-xl text-xs font-bold border transition ${active ? 'bg-indigo-600 border-indigo-400 text-white shadow' : 'bg-obsidian-900 border-slate-700 text-slate-300 hover:text-white'}">${escapeHTML(d)}</button>`;
-      }).join('');
-      container.querySelectorAll('[data-day]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          state.day = btn.dataset.day;
-          renderDayTabs();
-          renderTimeline();
+      const renderButtons = (containerId, compact = false) => {
+        const container = document.getElementById(containerId);
+        if (!container) return;
+        container.innerHTML = DAYS.map(d => {
+          const active = d === state.day;
+          const label = compact ? d.slice(0, 3) : d;
+          const sizeCls = compact ? 'px-2.5 py-1 rounded-lg text-[11px] shrink-0' : 'px-3 py-1.5 rounded-xl text-xs';
+          return `<button type="button" data-day="${escapeHTML(d)}" title="${escapeHTML(d)}" class="${sizeCls} font-bold border transition whitespace-nowrap ${active ? 'bg-indigo-600 border-indigo-400 text-white shadow' : 'bg-obsidian-900 border-slate-700 text-slate-300 hover:text-white'}">${escapeHTML(label)}</button>`;
+        }).join('');
+        container.querySelectorAll('[data-day]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.day = btn.dataset.day;
+            hideTooltip();
+            if (state.activeConflictSessionId) {
+              const s = ALL_SESSIONS.find(item => item.id === state.activeConflictSessionId);
+              if (!s || s.day !== state.day) state.activeConflictSessionId = null;
+            }
+            showHeaderBar();
+            renderDayTabs();
+            renderTimeline();
+          });
         });
-      });
+      };
+      renderButtons('dayTabsContainer', false);
+      renderButtons('compactDayTabsContainer', true);
     }
 
     function renderTypeControls() {
@@ -1090,7 +1524,7 @@
 
       const header = document.getElementById('timelineHeader');
       header.innerHTML = `
-        <div class="w-56 shrink-0 px-3 py-2 text-[11px] font-bold text-slate-400 border-r border-slate-800">Event (${escapeHTML(state.day)})</div>
+        <div class="w-36 sm:w-56 shrink-0 sticky left-0 z-20 bg-obsidian-950 px-2.5 sm:px-3 py-2 text-[11px] font-bold text-slate-400 border-r border-slate-800 truncate">Event (${escapeHTML(state.day)})</div>
         <div class="flex-1 grid" style="grid-template-columns: repeat(${totalHours}, minmax(0, 1fr));">
           ${Array.from({ length: totalHours }, (_, i) => `<div class="px-1 py-2 text-[10px] font-bold text-slate-400 border-r border-slate-800/50 text-center">${formatHourLabel(START_HOUR + i)}</div>`).join('')}
         </div>
@@ -1103,6 +1537,7 @@
         return aStart - bStart || a.name.localeCompare(b.name);
       });
       document.getElementById('summaryStats').textContent = `Showing ${filtered.length} event${filtered.length === 1 ? '' : 's'} on ${state.day}`;
+      updateActiveFilterBadge();
 
       const body = document.getElementById('timelineBody');
       if (!filtered.length) {
@@ -1127,17 +1562,17 @@
 
           return `
             <button type="button" data-session-id="${escapeHTML(sess.id)}" data-event-id="${escapeHTML(event.id)}"
-              class="absolute top-1.5 bottom-1.5 rounded-lg border text-left px-2 flex items-center justify-between gap-1 overflow-hidden shadow transition ${style.bar} ${isPinnedByMe ? 'ring-2 ring-white/80' : ''}"
+              class="absolute top-1.5 bottom-1.5 rounded-lg border text-left px-2 flex items-center justify-between gap-1 overflow-hidden shadow transition z-0 ${style.bar} ${isPinnedByMe ? 'ring-2 ring-white/80' : ''}"
               style="left:${leftPct}%; width:${widthPct}%;">
               <span class="text-[11px] font-bold text-white truncate">${escapeHTML(event.name)}</span>
-              <span class="text-[10px] font-semibold text-white/85 shrink-0">${event.type === 'Demo' ? 'Drop-in • 30–60m' : formatDuration(sess.duration)}</span>
+              <span class="text-[10px] font-semibold text-white/85 shrink-0">${formatDuration(sess.duration)}</span>
             </button>
           `;
         }).join('');
 
         return `
-          <div class="flex min-h-[52px] hover:bg-obsidian-850/60 transition">
-            <div class="w-56 shrink-0 px-3 py-2 border-r border-slate-800 flex flex-col justify-center gap-1 cursor-pointer" data-open-event="${escapeHTML(event.id)}">
+          <div class="group flex min-h-[52px] hover:bg-obsidian-850/60 transition">
+            <div class="w-36 sm:w-56 shrink-0 sticky left-0 z-20 bg-obsidian-900 group-hover:bg-obsidian-850 px-2.5 sm:px-3 py-2 border-r border-slate-800 flex flex-col justify-center gap-1 cursor-pointer transition" data-open-event="${escapeHTML(event.id)}">
               <div class="text-xs font-bold text-slate-100 truncate">${escapeHTML(event.name)}</div>
               <div class="flex flex-wrap items-center gap-1">
                 <span class="px-1.5 py-0.2 rounded text-[9px] font-bold border ${style.badge}">${escapeHTML(event.type)}</span>
@@ -1158,17 +1593,34 @@
         el.addEventListener('click', () => openEventDrawer(el.dataset.openEvent));
       });
       body.querySelectorAll('[data-session-id]').forEach(el => {
-        el.addEventListener('click', () => openEventDrawer(el.dataset.eventId));
-        el.addEventListener('mouseenter', e => {
-          highlightConflicts(el.dataset.sessionId);
+        el.addEventListener('click', () => openEventDrawer(el.dataset.eventId, el.dataset.sessionId));
+        el.addEventListener('pointerenter', e => {
+          if (e.pointerType !== 'mouse' || !canUseMouseHover()) return;
+          if (!state.activeConflictSessionId) {
+            highlightConflicts(el.dataset.sessionId);
+          }
           showTooltip(e, el.dataset.sessionId);
         });
-        el.addEventListener('mousemove', moveTooltip);
-        el.addEventListener('mouseleave', () => {
-          clearConflictHighlights();
+        el.addEventListener('pointermove', e => {
+          if (e.pointerType !== 'mouse' || !canUseMouseHover()) return;
+          moveTooltip(e);
+        });
+        el.addEventListener('pointerleave', e => {
+          if (e.pointerType !== 'mouse') return;
           hideTooltip();
+          if (state.activeConflictSessionId) {
+            clearConflictHighlights();
+            highlightConflicts(state.activeConflictSessionId);
+          } else {
+            clearConflictHighlights();
+          }
         });
       });
+
+      if (state.activeConflictSessionId) {
+        clearConflictHighlights();
+        highlightConflicts(state.activeConflictSessionId);
+      }
     }
 
     function highlightConflicts(sessionId) {
@@ -1177,7 +1629,7 @@
       document.querySelectorAll('#timelineBody [data-session-id]').forEach(el => {
         const otherId = el.dataset.sessionId;
         if (otherId === sessionId) {
-          el.classList.add('ring-2', 'ring-white', 'z-20');
+          el.classList.add('ring-2', 'ring-white', 'z-[15]');
           return;
         }
         const other = ALL_SESSIONS.find(s => s.id === otherId);
@@ -1197,11 +1649,12 @@
 
     function clearConflictHighlights() {
       document.querySelectorAll('#timelineBody [data-session-id]').forEach(el => {
-        el.classList.remove('ring-2', 'ring-white', 'ring-amber-400', 'ring-teal-300', 'ring-dashed', 'z-10', 'z-20', 'opacity-35');
+        el.classList.remove('ring-2', 'ring-white', 'ring-amber-400', 'ring-teal-300', 'ring-dashed', 'z-10', 'z-[15]', 'opacity-35');
       });
     }
 
     function showTooltip(e, sessionId) {
+      if (!canUseMouseHover()) return;
       const hovered = ALL_SESSIONS.find(s => s.id === sessionId);
       if (!hovered) return;
       const isFree = parseCostNumber(hovered.cost) === 0;
@@ -1241,7 +1694,10 @@
     }
 
     function updatePinnedCounters() {
-      document.getElementById('pinnedCountBadge').textContent = (groupPins[activeUser] || []).length;
+      const count = String((groupPins[activeUser] || []).length);
+      document.getElementById('pinnedCountBadge').textContent = count;
+      const compactBadge = document.getElementById('pinnedCountBadgeCompact');
+      if (compactBadge) compactBadge.textContent = count;
     }
 
     async function togglePin(sessionId) {
@@ -1260,10 +1716,24 @@
       }
     }
 
-    function openEventDrawer(eventId) {
+    function openEventDrawer(eventId, focusSessionId = null) {
       const event = EVENTS.find(e => String(e.id) === String(eventId));
       if (!event) return;
+      hideTooltip();
       state.activeEventId = event.id;
+      const focusedFromArg = focusSessionId && event.sessions.some(s => s.id === focusSessionId)
+        ? focusSessionId
+        : null;
+      const defaultDaySession = event.sessions.find(s => s.day === state.day);
+      const targetConflictSessionId = focusedFromArg || (defaultDaySession ? defaultDaySession.id : null);
+      state.activeConflictSessionId = targetConflictSessionId;
+      clearConflictHighlights();
+      if (targetConflictSessionId) {
+        const targetSess = ALL_SESSIONS.find(s => s.id === targetConflictSessionId);
+        if (targetSess && targetSess.day === state.day) {
+          highlightConflicts(targetConflictSessionId);
+        }
+      }
       const style = getTypeStyle(event.type);
       const myPins = groupPins[activeUser] || [];
       const editablePin = canEditItinerary(activeUser);
@@ -1276,13 +1746,14 @@
 
       const slotsHTML = event.sessions.map(sess => {
         const pinned = myPins.includes(sess.id);
+        const isHighlighted = state.activeConflictSessionId === sess.id;
         const others = getPinnedUsersForSession(sess.id).filter(u => u !== activeUser);
         const overlaps = ALL_SESSIONS.filter(s => s.id !== sess.id && s.day === sess.day && getOverlapMinutes(sess, s) > 0);
         const hardCount = overlaps.filter(s => !isFlexibleDemoOverlap(sess, s)).length;
         const flexCount = overlaps.length - hardCount;
 
         return `
-          <div class="p-3.5 rounded-xl bg-obsidian-950 border ${pinned ? 'border-indigo-500/70' : 'border-slate-800'} space-y-2">
+          <div data-focus-slot="${escapeHTML(sess.id)}" class="p-3.5 rounded-xl bg-obsidian-950 border cursor-pointer transition ${isHighlighted ? 'border-amber-400/80 ring-1 ring-amber-400/40' : pinned ? 'border-indigo-500/70' : 'border-slate-800 hover:border-slate-600'} space-y-2">
             <div class="flex items-start justify-between gap-2">
               <div>
                 <div class="font-bold text-slate-100">${escapeHTML(sess.day)} • ${escapeHTML(sess.rangeStr)}</div>
@@ -1292,11 +1763,16 @@
                   ${flexCount ? ` • <span class="text-teal-300">${flexCount} flex demo</span>` : ''}
                 </div>
               </div>
-              <button type="button" data-pin-session="${escapeHTML(sess.id)}" ${editablePin ? '' : 'disabled title="You can only edit your own itinerary"'} class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition ${pinned ? 'bg-indigo-600 text-white hover:bg-indigo-500' : 'bg-slate-800 text-slate-200 hover:bg-slate-700'} ${editablePin ? '' : 'opacity-40 cursor-not-allowed'}">
+              <button type="button" data-pin-session="${escapeHTML(sess.id)}" ${editablePin ? '' : 'disabled title="You can only edit your own itinerary"'} class="px-3 py-1.5 rounded-lg text-[11px] font-bold transition ${pinned ? 'bg-indigo-600 text-white hover:bg-indigo-500' : 'bg-slate-800 text-slate-200 hover:bg-slate-700'} ${editablePin ? '' : 'opacity-40 cursor-not-allowed'}">
                 ${pinned ? 'Pinned ✓' : '+ Pin'}
               </button>
             </div>
-            ${others.length ? `<div class="flex items-center gap-1.5 text-[10px]"><span class="text-slate-400">Also pinned by:</span>${others.map(u => `<span class="px-1.5 py-0.5 rounded border font-bold ${getMemberMeta(u).pill}">${escapeHTML(getMemberMeta(u).label)}</span>`).join('')}</div>` : ''}
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button type="button" data-highlight-slot="${escapeHTML(sess.id)}" class="px-2.5 py-1 rounded-lg border text-[10px] font-bold transition ${isHighlighted ? 'bg-amber-500/20 border-amber-400/60 text-amber-200' : 'bg-obsidian-900 border-slate-700 text-slate-300 hover:text-white hover:border-slate-500'}">
+                ${isHighlighted ? 'Highlighting on grid' : 'Show conflicts on grid'}
+              </button>
+            </div>
+            ${others.length ? `<div class="flex flex-wrap items-center gap-1.5 text-[10px]"><span class="text-slate-400">Also pinned by:</span>${others.map(u => `<span class="px-1.5 py-0.5 rounded border font-bold ${getMemberMeta(u).pill}">${escapeHTML(getMemberMeta(u).label)}</span>`).join('')}</div>` : ''}
             ${overlaps.length ? `<div class="pt-1 border-t border-slate-800/70 space-y-0.5">${overlaps.map(o => `<div class="text-[10px] ${isFlexibleDemoOverlap(sess, o) ? 'text-teal-300' : 'text-amber-300'}">• ${escapeHTML(o.eventName)} (${escapeHTML(o.rangeStr)})</div>`).join('')}</div>` : ''}
             ${sess.link ? `<a href="${escapeHTML(sess.link)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-[11px] text-indigo-400 hover:text-indigo-300 font-semibold">Open slot listing ↗</a>` : ''}
           </div>
@@ -1318,7 +1794,7 @@
             <div class="flex items-center gap-1">
               ${levels.map(l => {
                 const active = currentVal === l.val;
-                return `<button type="button" data-interest-person="${escapeHTML(person)}" data-interest-val="${l.val}" ${canSet ? '' : 'disabled'} class="px-2 py-0.5 rounded text-[10px] font-bold border transition ${active ? 'bg-indigo-600 border-indigo-400 text-white' : 'bg-obsidian-900 border-slate-700 text-slate-400 hover:text-white'} ${canSet ? '' : 'opacity-40 cursor-not-allowed'}">${l.label}</button>`;
+                return `<button type="button" data-interest-person="${escapeHTML(person)}" data-interest-val="${l.val}" ${canSet ? '' : 'disabled'} class="px-2.5 py-1.5 sm:py-1 rounded text-[10px] font-bold border transition ${active ? 'bg-indigo-600 border-indigo-400 text-white' : 'bg-obsidian-900 border-slate-700 text-slate-400 hover:text-white'} ${canSet ? '' : 'opacity-40 cursor-not-allowed'}">${l.label}</button>`;
               }).join('')}
             </div>
           </div>
@@ -1358,14 +1834,38 @@
       document.querySelectorAll('[data-interest-person]').forEach(btn => {
         btn.addEventListener('click', async () => {
           await updateEventInterest(event.id, btn.dataset.interestPerson, btn.dataset.interestVal);
-          openEventDrawer(event.id);
+          openEventDrawer(event.id, state.activeConflictSessionId);
         });
       });
       document.querySelectorAll('[data-pin-session]').forEach(btn => {
-        btn.addEventListener('click', () => {
+        btn.addEventListener('click', e => {
+          e.stopPropagation();
           if (!editablePin) return;
           togglePin(btn.dataset.pinSession);
-          openEventDrawer(event.id);
+          openEventDrawer(event.id, btn.dataset.pinSession);
+        });
+      });
+      const focusSlotOnGrid = (sessionId) => {
+        const sess = ALL_SESSIONS.find(s => s.id === sessionId);
+        if (!sess) return;
+        if (sess.day !== state.day) {
+          state.day = sess.day;
+          renderDayTabs();
+        }
+        state.activeConflictSessionId = sessionId;
+        renderTimeline();
+        openEventDrawer(event.id, sessionId);
+      };
+      document.querySelectorAll('[data-highlight-slot]').forEach(btn => {
+        btn.addEventListener('click', e => {
+          e.stopPropagation();
+          focusSlotOnGrid(btn.dataset.highlightSlot);
+        });
+      });
+      document.querySelectorAll('[data-focus-slot]').forEach(card => {
+        card.addEventListener('click', e => {
+          if (e.target.closest('a, button')) return;
+          focusSlotOnGrid(card.dataset.focusSlot);
         });
       });
 
@@ -1377,6 +1877,9 @@
       document.getElementById('eventDrawerBackdrop').classList.add('hidden');
       document.getElementById('eventDrawer').classList.add('hidden');
       state.activeEventId = null;
+      state.activeConflictSessionId = null;
+      clearConflictHighlights();
+      hideTooltip();
     }
 
     async function updateEventInterest(eventId, person, level) {
@@ -1462,13 +1965,28 @@
         const mins = parseTimeToMinutes(str);
         return `${String(Math.floor(mins / 60) % 24).padStart(2, '0')}:${String(mins % 60).padStart(2, '0')}`;
       };
+      const dayOrder = (d) => {
+        const idx = DAYS.indexOf(d);
+        return idx >= 0 ? idx : DAYS.length;
+      };
+      const slotEntries = [];
       Object.keys(event.slots || {}).forEach(day => {
         (event.slots[day] || []).forEach(rangeStr => {
           const parts = rangeStr.split(' - ');
-          if (parts.length === 2) addEventSlotRow(day, to24(parts[0]), to24(parts[1]), (event.links && event.links[linkIdx]) || '');
+          if (parts.length === 2) {
+            slotEntries.push({
+              day,
+              startMin: parseTimeToMinutes(parts[0]),
+              start24: to24(parts[0]),
+              end24: to24(parts[1]),
+              link: (event.links && event.links[linkIdx]) || ''
+            });
+          }
           linkIdx++;
         });
       });
+      slotEntries.sort((a, b) => dayOrder(a.day) - dayOrder(b.day) || a.startMin - b.startMin);
+      slotEntries.forEach(entry => addEventSlotRow(entry.day, entry.start24, entry.end24, entry.link));
       if (!container.children.length) addEventSlotRow(state.day);
       document.getElementById('addEventError').classList.add('hidden');
       document.getElementById('addEventModal').classList.remove('hidden');
@@ -1644,6 +2162,7 @@
       if (unsubPins) { unsubPins(); unsubPins = null; }
       if (unsubMembers) { unsubMembers(); unsubMembers = null; }
       if (unsubAllowedUsers) { unsubAllowedUsers(); unsubAllowedUsers = null; }
+      if (unsubUserPrefs) { unsubUserPrefs(); unsubUserPrefs = null; }
     }
 
     function subscribeConventions() {
@@ -1660,11 +2179,20 @@
             snap.forEach(d => list.push({ id: d.id, ...d.data() }));
             conventions = list;
           }
+          if (currentAuthUser && !hasResolvedInitialCon) {
+            if (!resolvingInitialCon) {
+              await resolveInitialConventionAfterLogin();
+            }
+            return;
+          }
           if (!conventions.some(c => c.id === activeConventionId)) {
-            activeConventionId = conventions[0].id;
+            activeConventionId = (userDefaultConventionId && conventions.some(c => c.id === userDefaultConventionId))
+              ? userDefaultConventionId
+              : conventions[0].id;
+            subscribeActiveConvention();
           }
           renderConventionSelect();
-          subscribeActiveConvention();
+          renderInvitedUsersList();
           rebuildScheduleData();
           renderDayTabs();
           renderTypeControls();
@@ -1681,8 +2209,16 @@
     }
 
     function clearAllData() {
+      allowedUsers = [];
+      allowedUserDocs = {};
+      allUserPrefsByEmail = {};
       conventions = [DEFAULT_CAPTAINCON];
       activeConventionId = DEFAULT_CAPTAINCON.id;
+      lastBuiltConventionId = null;
+      userDefaultConventionId = null;
+      userDefaultPrefLoaded = false;
+      hasResolvedInitialCon = false;
+      resolvingInitialCon = false;
       customEvents = [];
       groupPins = { scott: [], sean: [], laura: [], dave: [] };
       dynamicMembers = {};
@@ -1727,6 +2263,10 @@
             else loggedInUserKey = user.uid;
             currentAuthDisplayName = matchedName || (user.displayName || 'Guest').split(' ')[0];
             activeUser = loggedInUserKey;
+            userDefaultConventionId = null;
+            userDefaultPrefLoaded = false;
+            hasResolvedInitialCon = false;
+            resolvingInitialCon = false;
             renderActiveUserSelect();
             subscribeConventions();
             subscribeAllowedUsers();
@@ -1757,13 +2297,69 @@
     }
 
     function bindEvents() {
+      document.getElementById('expandHeaderBtn')?.addEventListener('click', () => {
+        headerExpanded = true;
+        applyHeaderState();
+      });
+      document.getElementById('collapseHeaderBtn')?.addEventListener('click', () => {
+        headerExpanded = false;
+        applyHeaderState();
+      });
+      document.getElementById('openItineraryCompactBtn')?.addEventListener('click', () => {
+        renderItinerary();
+        document.getElementById('itineraryBackdrop').classList.remove('hidden');
+        document.getElementById('itineraryDrawer').classList.remove('hidden');
+      });
+
+      window.addEventListener('resize', () => {
+        const nowCompact = isCompactViewport();
+        if (nowCompact !== lastIsCompact) {
+          lastIsCompact = nowCompact;
+          headerExpanded = !nowCompact;
+          applyHeaderState();
+        }
+      });
+
+      window.addEventListener('scroll', () => {
+        hideTooltip();
+        const header = document.getElementById('appHeader');
+        if (!header) return;
+        const y = Math.max(0, window.scrollY || 0);
+        const delta = y - lastScrollY;
+        if (headerExpanded || y <= 24) {
+          header.classList.remove('-translate-y-full');
+          lastScrollY = y;
+          return;
+        }
+        if (Math.abs(delta) < 10) return;
+        if (delta > 0 && y > 48) {
+          header.classList.add('-translate-y-full');
+        } else if (delta < 0) {
+          header.classList.remove('-translate-y-full');
+        }
+        lastScrollY = y;
+      }, { passive: true });
+
+      document.getElementById('timelineScrollBox')?.addEventListener('scroll', hideTooltip, { passive: true });
+
       document.getElementById('conventionSelect').addEventListener('change', e => {
         activeConventionId = e.target.value;
+        updateDefaultConButton();
         subscribeActiveConvention();
         rebuildScheduleData();
         renderDayTabs();
         renderTypeControls();
         renderTimeline();
+      });
+
+      document.getElementById('setDefaultConBtn').addEventListener('click', async () => {
+        if (!currentAuthUser || !activeConventionId) return;
+        const conName = getActiveConvention().name;
+        if (userDefaultConventionId === activeConventionId) {
+          showToast(`"${conName}" is already your default login convention.`, 'info');
+          return;
+        }
+        await saveUserDefaultConvention(activeConventionId);
       });
 
       document.getElementById('toggleAttendConBtn').addEventListener('click', async () => {
@@ -1784,6 +2380,13 @@
               payload.pill = pickUnusedMemberPill(loggedInUserKey);
             }
             await setDoc(doc(db, 'conventions', activeConventionId, 'members', loggedInUserKey), payload, { merge: true });
+            const hasValidDefault = Boolean(userDefaultConventionId && conventions.some(c => c.id === userDefaultConventionId));
+            if (!hasValidDefault) {
+              const attendingIds = await getUserAttendingConventionIds();
+              if (attendingIds.length === 1 && attendingIds[0] === activeConventionId) {
+                await saveUserDefaultConvention(activeConventionId, { silent: true });
+              }
+            }
           }
         } catch (err) {
           console.warn('Toggle attend error:', err);
@@ -2006,7 +2609,16 @@
           } catch (err) { console.warn(err); }
         }
         conventions = conventions.filter(c => c.id !== delId);
-        activeConventionId = conventions[0]?.id || DEFAULT_CAPTAINCON.id;
+        if (userDefaultConventionId === delId) {
+          await clearUserDefaultConvention();
+          const attendingIds = await getUserAttendingConventionIds();
+          if (attendingIds.length === 1) {
+            await saveUserDefaultConvention(attendingIds[0], { silent: true });
+          }
+        }
+        activeConventionId = (userDefaultConventionId && conventions.some(c => c.id === userDefaultConventionId))
+          ? userDefaultConventionId
+          : (conventions[0]?.id || DEFAULT_CAPTAINCON.id);
         document.getElementById('deleteConModal').classList.add('hidden');
         renderConventionSelect();
         subscribeActiveConvention();
@@ -2127,6 +2739,7 @@
     }
 
     // Boot
+    applyHeaderState();
     populateHourSelects();
     renderConventionSelect();
     rebuildScheduleData();
