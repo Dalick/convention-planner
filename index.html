@@ -5,6 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Gaming Convention Schedule & Overlap Planner</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%236366f1'/%3E%3Cstop offset='100%25' stop-color='%239333ea'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='8' fill='url(%23g)'/%3E%3Cg transform='translate(4 4)' fill='none'%3E%3Crect x='2.5' y='4.5' width='19' height='17' rx='3.2' stroke='%23ffffff' stroke-width='2'/%3E%3Cpath d='M2.5 7.7C2.5 5.93 3.93 4.5 5.7 4.5H18.3C20.07 4.5 21.5 5.93 21.5 7.7V9.5H2.5V7.7Z' fill='%23ffffff'/%3E%3Crect x='7' y='1.8' width='2.4' height='4.4' rx='1.2' fill='%23ffffff'/%3E%3Crect x='14.6' y='1.8' width='2.4' height='4.4' rx='1.2' fill='%23ffffff'/%3E%3Cpath fill-rule='evenodd' clip-rule='evenodd' d='M12 10.6L16.9 13.3V17.7L12 20.3L7.1 17.7V13.3L12 10.6ZM12 12.7L9.3 17.3H14.7L12 12.7Z' fill='%23ffffff'/%3E%3C/g%3E%3C/svg%3E" />
+  <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32x32.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <meta id="themeColorMeta" name="theme-color" content="#090b10" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Con Planner" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -14,6 +22,8 @@
         if (localStorage.getItem('convPlanner_theme') === 'light') {
           document.documentElement.classList.remove('dark');
           document.documentElement.classList.add('light');
+          var meta = document.getElementById('themeColorMeta');
+          if (meta) meta.setAttribute('content', '#f8fafc');
         }
       } catch (e) {}
     })();
@@ -190,10 +200,14 @@
     html.light #eventDrawerBackdrop { background-color: rgba(15, 23, 42, 0.18) !important; }
     html.light .shadow-2xl { box-shadow: 0 18px 40px -15px rgba(15, 23, 42, 0.16) !important; }
 
+    details[open] > summary .help-chevron {
+      transform: rotate(90deg);
+    }
+
     @media print {
       body { background: #ffffff !important; color: #0f172a !important; }
       #appShell, #eventDrawer, #eventDrawerBackdrop, #itineraryDrawer, #itineraryBackdrop,
-      #interestsDrawer, #interestsBackdrop,
+      #interestsDrawer, #interestsBackdrop, #helpDrawer, #helpBackdrop,
       #addEventModal, #addConModal, #deleteConModal, #deleteEventModal, #importCsvModal,
       #profileModal, #inviteUsersModal, #slotTooltip, #appToast {
         display: none !important;
@@ -289,6 +303,7 @@
               <span id="pinnedCountBadge" class="px-1.5 py-0.5 rounded-full bg-white/20 text-[10px] font-extrabold">0</span>
             </button>
             <button id="themeToggleBtn" type="button" title="Switch to Light mode" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-bold transition whitespace-nowrap">&#9728; Light</button>
+            <button id="openHelpBtn" type="button" title="Open Help Guide" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-bold transition whitespace-nowrap">? Help</button>
             <button id="collapseHeaderBtn" type="button" title="Collapse header for more schedule space" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 hover:text-white text-xs font-bold transition whitespace-nowrap">&#9650; Hide</button>
           </div>
         </div>
@@ -393,6 +408,27 @@
       </div>
     </div>
     <div id="interestsContent" class="flex-1 overflow-y-auto p-5 space-y-5 text-xs"></div>
+  </aside>
+
+  <!-- Help Drawer -->
+  <div id="helpBackdrop" class="hidden fixed inset-0 z-40 bg-black/60 backdrop-blur-sm"></div>
+  <aside id="helpDrawer" class="hidden fixed right-0 top-0 bottom-0 z-50 w-full max-w-md bg-obsidian-900 border-l border-slate-800 shadow-2xl flex flex-col">
+    <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between gap-2">
+      <div>
+        <h2 class="text-base font-extrabold text-white">Help Guide</h2>
+        <p class="text-[11px] text-slate-400">Quick reference for using Convention Planner.</p>
+      </div>
+      <button id="closeHelpBtn" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 text-lg leading-none">&times;</button>
+    </div>
+    <div class="px-5 py-2 border-b border-slate-800/80 bg-obsidian-850 flex items-center justify-between gap-2 text-[11px]">
+      <span class="text-slate-400 font-medium">Tap a section to expand or collapse.</span>
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="helpExpandAllBtn" type="button" class="text-indigo-300 hover:text-indigo-200 font-bold transition">Expand All</button>
+        <span class="text-slate-600">|</span>
+        <button id="helpCollapseAllBtn" type="button" class="text-slate-300 hover:text-white font-bold transition">Collapse All</button>
+      </div>
+    </div>
+    <div id="helpContent" class="flex-1 overflow-y-auto p-4 space-y-2 text-xs leading-relaxed"></div>
   </aside>
 
   <!-- Add / Edit Event Modal -->
@@ -938,6 +974,8 @@
       const theme = mode === 'light' ? 'light' : 'dark';
       document.documentElement.classList.toggle('light', theme === 'light');
       document.documentElement.classList.toggle('dark', theme !== 'light');
+      const themeMeta = document.getElementById('themeColorMeta');
+      if (themeMeta) themeMeta.setAttribute('content', theme === 'light' ? '#f8fafc' : '#090b10');
       if (persistLocal) {
         try { localStorage.setItem('convPlanner_theme', theme); } catch (e) {}
       }
@@ -2283,8 +2321,206 @@
       return Boolean(drawer && !drawer.classList.contains('hidden'));
     }
 
+    function closeHelpDrawer() {
+      document.getElementById('helpBackdrop')?.classList.add('hidden');
+      document.getElementById('helpDrawer')?.classList.add('hidden');
+    }
+
+    function isHelpDrawerOpen() {
+      const el = document.getElementById('helpDrawer');
+      return Boolean(el && !el.classList.contains('hidden'));
+    }
+
+    function renderHelpContent() {
+      const container = document.getElementById('helpContent');
+      if (!container) return;
+      const sections = [
+        {
+          title: 'Getting Started & Signing In',
+          open: true,
+          body: `
+            <ul class="list-disc pl-4 space-y-1.5 text-slate-300">
+              <li>Click <strong class="text-slate-100">Sign in</strong> in the top bar and sign in with your invited <strong class="text-slate-100">Google account</strong>.</li>
+              <li>Access is <strong class="text-slate-100">invite-only</strong>. If you can't sign in, ask an admin to add your email.</li>
+              <li><strong class="text-slate-100">Joining a convention:</strong> Signing in does not automatically add you to a convention. Click <strong class="text-slate-100">+ Join Con</strong> to add yourself as attending (and <strong class="text-slate-100">Leave Con</strong> to remove yourself and your pins from that convention only).</li>
+              <li><strong class="text-slate-100">Live Cloud Sync:</strong> Changes sync automatically in real time. Look for the green <strong class="text-emerald-400">Live Cloud Sync</strong> dot under the title.</li>
+            </ul>
+          `
+        },
+        {
+          title: 'Conventions & Default Login Convention',
+          body: `
+            <ul class="list-disc pl-4 space-y-1.5 text-slate-300">
+              <li>Use the <strong class="text-slate-100">convention dropdown</strong> to switch conventions. Switching automatically resets the view to that convention's <strong class="text-slate-100">first day</strong>.</li>
+              <li><strong class="text-slate-100">Set your default:</strong> Click <strong class="text-slate-100">☆ Set Default</strong> next to the dropdown so that convention opens automatically on sign-in. Your default is marked with a <strong class="text-amber-300">★</strong>.</li>
+              <li>If you are only attending <strong class="text-slate-100">one</strong> convention, it is automatically set as your default.</li>
+              <li><strong class="text-slate-100">Creating a convention:</strong> Any signed-in user can click <strong class="text-slate-100">+ New Con</strong>, enter a name, start/end dates, and daily hours.</li>
+              <li><strong class="text-slate-100">Deleting a convention:</strong> You can delete conventions <strong class="text-slate-100">you created</strong>. If any event has marked interest or pinned sessions, a warning displays counts and requires confirming the checkbox before deleting.</li>
+            </ul>
+          `
+        },
+        {
+          title: 'Schedule Grid & Filters',
+          body: `
+            <ul class="list-disc pl-4 space-y-1.5 text-slate-300">
+              <li><strong class="text-slate-100">Day tabs</strong> switch which day is shown.</li>
+              <li><strong class="text-slate-100">Search box:</strong> Filters by event name, type, location, or shared notes.</li>
+              <li><strong class="text-slate-100">All Interests dropdown:</strong> Filter to events a specific person (or everyone) is interested in.</li>
+              <li><strong class="text-slate-100">Event type pills:</strong> Click <strong class="text-slate-100">RPG</strong>, <strong class="text-slate-100">Class</strong>, <strong class="text-slate-100">Demo</strong>, or <strong class="text-slate-100">Game</strong> (or any custom type), or <strong class="text-slate-100">All Types</strong> to reset.</li>
+              <li><strong class="text-slate-100">Sticky headers:</strong> The time header (day &amp; hours) freezes at the top when scrolling down, and the event name column stays pinned on the left when swiping across hours.</li>
+              <li><strong class="text-slate-100">Desktop hover:</strong> Hovering over an event bar shows a quick preview tooltip and highlights overlapping events.</li>
+            </ul>
+          `
+        },
+        {
+          title: 'Event Details, Conflicts & Pinning',
+          body: `
+            <p class="text-slate-300 mb-1.5">Tap or click any event row or bar to open its <strong class="text-slate-100">Event Details</strong> sidebar:</p>
+            <ul class="list-disc pl-4 space-y-1.5 text-slate-300">
+              <li><strong class="text-slate-100">Conflict highlighting on the grid:</strong>
+                <div class="mt-1 space-y-0.5 pl-1">
+                  <div><span class="font-bold text-slate-100">White ring:</span> Selected slot</div>
+                  <div><span class="font-bold text-amber-300">Amber ring:</span> Hard conflict (fixed-time overlap)</div>
+                  <div><span class="font-bold text-teal-300">Dashed teal ring:</span> Flexible <strong class="text-slate-100">Demo</strong> overlap (drop-in/drop-out — does <strong class="text-slate-100">not</strong> count as a hard conflict)</div>
+                </div>
+              </li>
+              <li><strong class="text-slate-100">Multi-slot events:</strong> Slots are ordered by convention day. Tap any slot card or <strong class="text-slate-100">Show conflicts on grid</strong> to switch to that day and highlight its overlaps.</li>
+              <li><strong class="text-slate-100">Pinning:</strong> Click <strong class="text-slate-100">+ Pin</strong> on a slot to add it to <strong class="text-slate-100">My Itinerary</strong> (<strong class="text-slate-100">Pinned ✓</strong> removes it). Pinned bars show an outline on the grid.</li>
+              <li><strong class="text-slate-100">One-click interest rating:</strong> Tap <strong class="text-slate-100">High</strong>, <strong class="text-slate-100">Med</strong>, <strong class="text-slate-100">Low</strong>, or <strong class="text-slate-100">None</strong> next to your name.</li>
+              <li>View cost, supplies, location/room/table, ticket status, shared notes, and listing links.</li>
+            </ul>
+          `
+        },
+        {
+          title: 'Adding, Editing & Deleting Events',
+          body: `
+            <ul class="list-disc pl-4 space-y-1.5 text-slate-300">
+              <li><strong class="text-slate-100">Add an event:</strong> Click <strong class="text-slate-100">+ Add Event</strong> to add one or multiple time slots, optional per-slot URLs, cost, supplies, location, ticket status, and shared notes. Non-admins can only set their own interest level.</li>
+              <li><strong class="text-slate-100">Edit an event:</strong> Open an event and click <strong class="text-slate-100">Edit Event</strong>. Non-admins can update details and their own interest without changing others' ratings.</li>
+              <li><strong class="text-slate-100">Delete an event:</strong> Open an event and click <strong class="text-slate-100">Delete</strong> (always asks for confirmation first). Non-admins can only delete events if <strong class="text-slate-100">no one</strong> has marked interest, <strong class="text-slate-100">no one</strong> has pinned it, and ticket status is <strong class="text-slate-100">not Registered</strong>.</li>
+            </ul>
+          `
+        },
+        {
+          title: 'My Interests',
+          body: `
+            <p class="text-slate-300 mb-1.5">Click <strong class="text-slate-100">My Interests</strong> (or <strong class="text-slate-100">★</strong> on phones). Always opens on <strong class="text-slate-100">My List</strong>:</p>
+            <ul class="list-disc pl-4 space-y-1.5 text-slate-300">
+              <li><strong class="text-slate-100">My List:</strong> Your events grouped by High, Medium, and Low interest, with time slots, cost, location, Pinned badge, and quick-rating buttons.</li>
+              <li><strong class="text-slate-100">By Person:</strong> Cards stacked vertically showing each attending member's interested events and counts.</li>
+              <li><strong class="text-slate-100">Combined:</strong> Every event anyone is interested in, ranked with shared favorites (2+ users) at the top, showing each interested member's colored badge and level.</li>
+              <li>Filter any view with <strong class="text-slate-100">All</strong>, <strong class="text-slate-100">High</strong>, <strong class="text-slate-100">Med</strong>, or <strong class="text-slate-100">Low</strong>. Export with <strong class="text-slate-100">CSV</strong> or <strong class="text-slate-100">Print / PDF</strong>.</li>
+            </ul>
+          `
+        },
+        {
+          title: 'My Itinerary',
+          body: `
+            <p class="text-slate-300 mb-1.5">Click <strong class="text-slate-100">My Itinerary</strong> (or <strong class="text-slate-100">Plan</strong> on phones). Always opens on your own itinerary:</p>
+            <ul class="list-disc pl-4 space-y-1.5 text-slate-300">
+              <li>Lists pinned sessions grouped by day in chronological order.</li>
+              <li>Click <strong class="text-slate-100">×</strong> to unpin a session, or <strong class="text-slate-100">Clear</strong> to empty your itinerary.</li>
+              <li>Click <strong class="text-slate-100">Compare Everyone</strong> to view everyone's pinned schedules stacked vertically by member for each day.</li>
+              <li>Use <strong class="text-slate-100">Export CSV</strong> or <strong class="text-slate-100">Print / PDF</strong> to save or print your schedule.</li>
+            </ul>
+          `
+        },
+        {
+          title: 'Profile, Badge Color & Theme',
+          body: `
+            <ul class="list-disc pl-4 space-y-1.5 text-slate-300">
+              <li><strong class="text-slate-100">Me: dropdown:</strong> Switch whose itinerary and interests you're viewing (others' selections are read-only for non-admins).</li>
+              <li><strong class="text-slate-100">Edit profile:</strong> Change your Display Name, Short Badge (1–2 letters), and Badge Color (13 options with live preview). Your color follows you across conventions. Non-admins can only edit their own profile.</li>
+              <li><strong class="text-slate-100">Light / Dark mode:</strong> Click <strong class="text-slate-100">☀ Light</strong> / <strong class="text-slate-100">☾ Dark</strong> in the header (or the icon on the phone slim bar). Syncs to your account.</li>
+            </ul>
+          `
+        },
+        {
+          title: 'Phone, Tablet & Home Screen Tips',
+          body: `
+            <ul class="list-disc pl-4 space-y-1.5 text-slate-300">
+              <li><strong class="text-slate-100">Compact slim bar:</strong> On phones (portrait &amp; landscape), the header auto-collapses to a slim bar with <strong class="text-slate-100">☰</strong> (Menu), theme toggle, day tabs, <strong class="text-slate-100">★</strong> (Interests), and <strong class="text-slate-100">Plan</strong> (Itinerary).</li>
+              <li>A badge on the Menu button shows how many filters are active. Expand <strong class="text-slate-100">Menu</strong> to access conventions, account, Add Event, filters, and <strong class="text-slate-100">? Help</strong>.</li>
+              <li><strong class="text-slate-100">Auto-hide:</strong> Scrolling down hides the slim bar so the time header locks to the top; scrolling up reveals it again.</li>
+              <li><strong class="text-slate-100">Desktop collapse:</strong> Click <strong class="text-slate-100">▲ Hide</strong> anytime for extra grid space.</li>
+              <li><strong class="text-slate-100">Add to Home Screen:</strong>
+                <div class="mt-1 space-y-0.5 pl-1">
+                  <div><strong class="text-slate-100">iPhone / iPad (Safari):</strong> Share → Add to Home Screen</div>
+                  <div><strong class="text-slate-100">Android (Chrome):</strong> ⋮ Menu → Add to Home screen / Install app</div>
+                </div>
+              </li>
+            </ul>
+          `
+        }
+      ];
+
+      if (isAdmin()) {
+        sections.push({
+          title: 'Admin Guide & Permissions',
+          isAdminSection: true,
+          body: `
+            <div class="space-y-2.5 text-slate-300">
+              <ul class="list-disc pl-4 space-y-1.5">
+                <li><strong class="text-slate-100">Users (Manage Users):</strong> Invite Google accounts, link member slots, toggle <strong class="text-slate-100">Attending</strong> per convention, grant/revoke <strong class="text-slate-100">Admin</strong> roles, pre-set <strong class="text-slate-100">Default Con</strong>, and pick user <strong class="text-slate-100">Color</strong> swatches.</li>
+                <li><strong class="text-slate-100">Import CSV:</strong> Visible only to admins for bulk-adding events to the active convention.</li>
+                <li><strong class="text-slate-100">Full edit/delete access:</strong> Admins can edit any user's profile, color, interests, and itinerary, and delete any event or convention (with warnings when interests/pins exist).</li>
+                <li><strong class="text-slate-100">Owner safeguards:</strong> The primary owner (<code class="px-1 rounded bg-slate-800 text-purple-300">scott</code>) and your own signed-in email cannot have Admin revoked by accident.</li>
+              </ul>
+              <div class="overflow-x-auto pt-1">
+                <table class="w-full text-[10px] border-collapse">
+                  <thead>
+                    <tr class="border-b border-slate-700 text-slate-200">
+                      <th class="text-left py-1 pr-2 font-bold">Action</th>
+                      <th class="text-center py-1 px-2 font-bold">Member</th>
+                      <th class="text-center py-1 pl-2 font-bold text-purple-300">Admin</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-800/70">
+                    <tr><td class="py-1 pr-2">View schedules, interests &amp; itineraries</td><td class="text-center text-emerald-400">Yes</td><td class="text-center text-emerald-400">Yes</td></tr>
+                    <tr><td class="py-1 pr-2">Join/leave cons &amp; set own default</td><td class="text-center text-emerald-400">Yes</td><td class="text-center text-emerald-400">Yes</td></tr>
+                    <tr><td class="py-1 pr-2">Edit own profile, color, interests &amp; pins</td><td class="text-center text-emerald-400">Yes</td><td class="text-center text-emerald-400">Yes</td></tr>
+                    <tr><td class="py-1 pr-2">Edit others' profiles, colors, interests &amp; pins</td><td class="text-center text-rose-400">No</td><td class="text-center text-emerald-400">Yes</td></tr>
+                    <tr><td class="py-1 pr-2">Create cons/events &amp; edit event details</td><td class="text-center text-emerald-400">Yes</td><td class="text-center text-emerald-400">Yes</td></tr>
+                    <tr><td class="py-1 pr-2">Delete conventions</td><td class="text-center text-amber-300">Own</td><td class="text-center text-emerald-400">Any</td></tr>
+                    <tr><td class="py-1 pr-2">Delete events</td><td class="text-center text-amber-300">Unused</td><td class="text-center text-emerald-400">Any</td></tr>
+                    <tr><td class="py-1 pr-2">Bulk Import CSV &amp; Manage Users</td><td class="text-center text-rose-400">No</td><td class="text-center text-emerald-400">Yes</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          `
+        });
+      }
+
+      container.innerHTML = sections.map(s => `
+        <details class="group rounded-xl bg-obsidian-950 border ${s.isAdminSection ? 'border-purple-500/40' : 'border-slate-800'} overflow-hidden" ${s.open ? 'open' : ''}>
+          <summary class="list-none cursor-pointer select-none px-3.5 py-2.5 flex items-center justify-between gap-2 font-bold ${s.isAdminSection ? 'text-purple-300' : 'text-slate-100'} hover:bg-obsidian-850/60 transition">
+            <span class="flex items-center gap-2">
+              <span class="help-chevron inline-block text-[10px] text-slate-400 transition-transform duration-150">&#9654;</span>
+              <span>${escapeHTML(s.title)}</span>
+              ${s.isAdminSection ? `<span class="px-1.5 py-0.2 rounded bg-purple-500/20 border border-purple-500/40 text-purple-300 text-[9px] font-bold">Admin Only</span>` : ''}
+            </span>
+          </summary>
+          <div class="px-3.5 pb-3.5 pt-2 border-t border-slate-800/70">
+            ${s.body}
+          </div>
+        </details>
+      `).join('');
+    }
+
+    function openHelpDrawer() {
+      closeEventDrawer();
+      closeInterestsDrawer();
+      document.getElementById('itineraryBackdrop')?.classList.add('hidden');
+      document.getElementById('itineraryDrawer')?.classList.add('hidden');
+      renderHelpContent();
+      document.getElementById('helpBackdrop')?.classList.remove('hidden');
+      document.getElementById('helpDrawer')?.classList.remove('hidden');
+    }
+
     function openInterestsDrawer() {
       closeEventDrawer();
+      closeHelpDrawer();
       interestsViewMode = 'single';
       renderInterests();
       document.getElementById('interestsBackdrop').classList.remove('hidden');
@@ -2635,6 +2871,7 @@
       const event = EVENTS.find(e => String(e.id) === String(eventId));
       if (!event) return;
       hideTooltip();
+      closeHelpDrawer();
       state.activeEventId = event.id;
       const focusedFromArg = focusSessionId && event.sessions.some(s => s.id === focusSessionId)
         ? focusSessionId
@@ -3187,6 +3424,7 @@
       dynamicMembers = {};
       closeEventDrawer();
       closeInterestsDrawer();
+      closeHelpDrawer();
       renderConventionSelect();
       rebuildScheduleData();
       renderDayTabs();
@@ -3262,6 +3500,7 @@
                     }
                     renderActiveUserSelect();
                     if (isInterestsDrawerOpen()) renderInterests();
+                    if (isHelpDrawerOpen()) renderHelpContent();
                     if (state.activeEventId) openEventDrawer(state.activeEventId, state.activeConflictSessionId);
                     renderTimeline();
                   }
@@ -3314,6 +3553,7 @@
       });
       document.getElementById('openItineraryCompactBtn')?.addEventListener('click', () => {
         closeInterestsDrawer();
+        closeHelpDrawer();
         compareMode = false;
         renderItinerary();
         document.getElementById('itineraryBackdrop').classList.remove('hidden');
@@ -3500,6 +3740,16 @@
       document.getElementById('closeEventDrawerBtn').addEventListener('click', closeEventDrawer);
       document.getElementById('eventDrawerBackdrop').addEventListener('click', closeEventDrawer);
 
+      document.getElementById('openHelpBtn')?.addEventListener('click', openHelpDrawer);
+      document.getElementById('closeHelpBtn')?.addEventListener('click', closeHelpDrawer);
+      document.getElementById('helpBackdrop')?.addEventListener('click', closeHelpDrawer);
+      document.getElementById('helpExpandAllBtn')?.addEventListener('click', () => {
+        document.querySelectorAll('#helpContent details').forEach(d => { d.open = true; });
+      });
+      document.getElementById('helpCollapseAllBtn')?.addEventListener('click', () => {
+        document.querySelectorAll('#helpContent details').forEach(d => { d.open = false; });
+      });
+
       document.getElementById('openInterestsBtn')?.addEventListener('click', openInterestsDrawer);
       document.getElementById('openInterestsCompactBtn')?.addEventListener('click', openInterestsDrawer);
       document.getElementById('closeInterestsBtn')?.addEventListener('click', closeInterestsDrawer);
@@ -3509,6 +3759,7 @@
 
       document.getElementById('openItineraryBtn').addEventListener('click', () => {
         closeInterestsDrawer();
+        closeHelpDrawer();
         compareMode = false;
         renderItinerary();
         document.getElementById('itineraryBackdrop').classList.remove('hidden');
