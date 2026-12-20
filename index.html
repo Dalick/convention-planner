@@ -2285,6 +2285,7 @@
 
     function openInterestsDrawer() {
       closeEventDrawer();
+      interestsViewMode = 'single';
       renderInterests();
       document.getElementById('interestsBackdrop').classList.remove('hidden');
       document.getElementById('interestsDrawer').classList.remove('hidden');
@@ -3313,6 +3314,7 @@
       });
       document.getElementById('openItineraryCompactBtn')?.addEventListener('click', () => {
         closeInterestsDrawer();
+        compareMode = false;
         renderItinerary();
         document.getElementById('itineraryBackdrop').classList.remove('hidden');
         document.getElementById('itineraryDrawer').classList.remove('hidden');
@@ -3507,6 +3509,7 @@
 
       document.getElementById('openItineraryBtn').addEventListener('click', () => {
         closeInterestsDrawer();
+        compareMode = false;
         renderItinerary();
         document.getElementById('itineraryBackdrop').classList.remove('hidden');
         document.getElementById('itineraryDrawer').classList.remove('hidden');
