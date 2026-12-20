@@ -265,6 +265,7 @@
                 <div class="flex items-center gap-1.5 text-[10px] text-slate-400">
                   <span id="syncDot" class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
                   <span id="syncLabel">Connecting to Cloud...</span>
+                  <button id="manualRefreshBtn" type="button" title="Refresh cloud sync" aria-label="Refresh cloud sync" class="ml-0.5 px-1 py-0.2 rounded hover:bg-slate-800 text-slate-400 hover:text-white transition leading-none">&#8635;</button>
                 </div>
               </div>
             </div>
@@ -722,7 +723,9 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
     import {
-      getFirestore, doc, setDoc, deleteDoc, collection, onSnapshot, getDocs, getDoc
+      initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
+      enableNetwork, disableNetwork,
+      doc, setDoc, deleteDoc, collection, onSnapshot, getDocs, getDoc
     } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
     import {
       getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged
@@ -936,6 +939,9 @@
     let dynamicMembers = {};
     let currentAuthDisplayName = '';
     let customEvents = [];
+    let isLoadingEvents = false;
+    let lastHiddenAt = 0;
+    let isReconnecting = false;
     let groupPins = { scott: [], sean: [], laura: [], dave: [] };
 
     let DAYS = [...DEFAULT_CAPTAINCON.days];
@@ -2122,7 +2128,13 @@
 
       const body = document.getElementById('timelineBody');
       if (!filtered.length) {
-        body.innerHTML = `<div class="p-8 text-center text-xs text-slate-400">No events match your filters on ${escapeHTML(state.day)}.</div>`;
+        let emptyMsg = `No events match your filters on ${escapeHTML(state.day)}.`;
+        if (!currentAuthUser && !customEvents.length) {
+          emptyMsg = 'Sign in with your invited Google account to load your schedule.';
+        } else if (isLoadingEvents && currentAuthUser && !customEvents.length) {
+          emptyMsg = 'Loading schedule...';
+        }
+        body.innerHTML = `<div class="p-8 text-center text-xs text-slate-400">${emptyMsg}</div>`;
         return;
       }
 
@@ -3307,15 +3319,19 @@
       if (unsubCustomEvents) unsubCustomEvents();
       if (unsubPins) unsubPins();
       if (unsubMembers) unsubMembers();
+      isLoadingEvents = true;
 
       unsubCustomEvents = onSnapshot(
         collection(db, 'conventions', activeConventionId, 'customEvents'),
         async snap => {
-          if (snap.empty && activeConventionId === 'captaincon-2027') {
+          if (snap.empty && !snap.metadata.fromCache && activeConventionId === 'captaincon-2027') {
             for (const ev of RAW_EVENTS) {
               try { await setDoc(doc(db, 'conventions', 'captaincon-2027', 'customEvents', ev.id), ev); } catch (e) {}
             }
             return;
+          }
+          if (!snap.empty || !snap.metadata.fromCache) {
+            isLoadingEvents = false;
           }
           const list = [];
           snap.forEach(d => list.push({ id: d.id, ...d.data() }));
@@ -3325,6 +3341,11 @@
           renderTypeControls();
           renderTimeline();
           if (isInterestsDrawerOpen()) renderInterests();
+        },
+        err => {
+          console.warn('Events sync error:', err);
+          isLoadingEvents = false;
+          renderTimeline();
         }
       );
 
@@ -3366,19 +3387,64 @@
       if (unsubUserPrefs) { unsubUserPrefs(); unsubUserPrefs = null; }
     }
 
+    function setSyncStatus(mode, label) {
+      const dot = document.getElementById('syncDot');
+      const text = document.getElementById('syncLabel');
+      if (dot) {
+        const colors = {
+          live: 'bg-emerald-400',
+          cached: 'bg-amber-400',
+          reconnecting: 'bg-amber-400 animate-pulse',
+          offline: 'bg-rose-400',
+          signedOut: 'bg-slate-500'
+        };
+        dot.className = `w-1.5 h-1.5 rounded-full ${colors[mode] || colors.cached}`;
+      }
+      if (text) text.textContent = label;
+    }
+
+    async function reconnectCloudSync({ manual = false } = {}) {
+      if (!db || !currentAuthUser || isReconnecting) {
+        if (manual && !currentAuthUser) showToast('Sign in to sync with cloud.', 'info');
+        return;
+      }
+      isReconnecting = true;
+      const btn = document.getElementById('manualRefreshBtn');
+      if (btn) btn.classList.add('animate-spin');
+      setSyncStatus('reconnecting', 'Refreshing...');
+      try {
+        await disableNetwork(db);
+        await enableNetwork(db);
+        subscribeConventions();
+        subscribeActiveConvention();
+        if (isAdmin()) subscribeAllowedUsers();
+        if (manual) showToast('Refreshed cloud sync.', 'success');
+      } catch (err) {
+        console.warn('Reconnect sync error:', err);
+        setSyncStatus('offline', 'Offline');
+        if (manual) showToast('Could not reconnect right now.', 'warn');
+      } finally {
+        isReconnecting = false;
+        if (btn) btn.classList.remove('animate-spin');
+      }
+    }
+
     function subscribeConventions() {
       if (!db) return;
       if (unsubConventions) unsubConventions();
       unsubConventions = onSnapshot(
         collection(db, 'conventions'),
+        { includeMetadataChanges: true },
         async snap => {
-          if (snap.empty) {
+          if (snap.empty && !snap.metadata.fromCache) {
             try { await setDoc(doc(db, 'conventions', DEFAULT_CAPTAINCON.id), DEFAULT_CAPTAINCON); } catch (e) {}
             conventions = [DEFAULT_CAPTAINCON];
-          } else {
+          } else if (!snap.empty) {
             const list = [];
             snap.forEach(d => list.push({ id: d.id, ...d.data() }));
             conventions = list;
+          } else {
+            return;
           }
           if (currentAuthUser && !hasResolvedInitialCon) {
             if (!resolvingInitialCon) {
@@ -3386,25 +3452,29 @@
             }
             return;
           }
-          if (!conventions.some(c => c.id === activeConventionId)) {
-            activeConventionId = (userDefaultConventionId && conventions.some(c => c.id === userDefaultConventionId))
-              ? userDefaultConventionId
-              : conventions[0].id;
-            subscribeActiveConvention();
+          if (snap.docChanges().length > 0 || !conventions.some(c => c.id === activeConventionId)) {
+            if (!conventions.some(c => c.id === activeConventionId)) {
+              activeConventionId = (userDefaultConventionId && conventions.some(c => c.id === userDefaultConventionId))
+                ? userDefaultConventionId
+                : conventions[0].id;
+              subscribeActiveConvention();
+            }
+            renderConventionSelect();
+            renderInvitedUsersList();
+            rebuildScheduleData();
+            renderDayTabs();
+            renderTypeControls();
+            renderTimeline();
           }
-          renderConventionSelect();
-          renderInvitedUsersList();
-          rebuildScheduleData();
-          renderDayTabs();
-          renderTypeControls();
-          renderTimeline();
-          document.getElementById('syncDot').className = 'w-1.5 h-1.5 rounded-full bg-emerald-400';
-          document.getElementById('syncLabel').textContent = 'Live Cloud Sync';
+          if (snap.metadata.fromCache) {
+            setSyncStatus('cached', 'Cached (Syncing...)');
+          } else {
+            setSyncStatus('live', 'Live Cloud Sync');
+          }
         },
         err => {
           console.warn('Conventions sync error:', err);
-          document.getElementById('syncDot').className = 'w-1.5 h-1.5 rounded-full bg-rose-400';
-          document.getElementById('syncLabel').textContent = 'Offline';
+          setSyncStatus('offline', 'Offline');
         }
       );
     }
@@ -3421,6 +3491,7 @@
       hasResolvedInitialCon = false;
       resolvingInitialCon = false;
       customEvents = [];
+      isLoadingEvents = false;
       groupPins = { scott: [], sean: [], laura: [], dave: [] };
       dynamicMembers = {};
       closeEventDrawer();
@@ -3439,7 +3510,15 @@
     function initFirebase() {
       try {
         app = initializeApp(firebaseConfig);
-        db = getFirestore(app);
+        try {
+          db = initializeFirestore(app, {
+            localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
+            experimentalAutoDetectLongPolling: true
+          });
+        } catch (cacheErr) {
+          console.warn('Persistent cache unavailable, using memory cache:', cacheErr);
+          db = initializeFirestore(app, { experimentalAutoDetectLongPolling: true });
+        }
         auth = getAuth(app);
 
         onAuthStateChanged(auth, async user => {
@@ -3543,6 +3622,29 @@
       };
       document.getElementById('themeToggleBtn')?.addEventListener('click', handleThemeToggle);
       document.getElementById('themeToggleCompactBtn')?.addEventListener('click', handleThemeToggle);
+
+      document.getElementById('manualRefreshBtn')?.addEventListener('click', () => {
+        reconnectCloudSync({ manual: true });
+      });
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden') {
+          lastHiddenAt = Date.now();
+        } else if (document.visibilityState === 'visible') {
+          const awayMs = lastHiddenAt ? (Date.now() - lastHiddenAt) : 0;
+          if (awayMs >= 4000) {
+            reconnectCloudSync({ manual: false });
+          }
+        }
+      });
+
+      window.addEventListener('pageshow', e => {
+        if (e.persisted) reconnectCloudSync({ manual: false });
+      });
+
+      window.addEventListener('online', () => {
+        if (currentAuthUser) reconnectCloudSync({ manual: false });
+      });
 
       document.getElementById('expandHeaderBtn')?.addEventListener('click', () => {
         headerExpanded = true;
