@@ -193,6 +193,7 @@
     @media print {
       body { background: #ffffff !important; color: #0f172a !important; }
       #appShell, #eventDrawer, #eventDrawerBackdrop, #itineraryDrawer, #itineraryBackdrop,
+      #interestsDrawer, #interestsBackdrop,
       #addEventModal, #addConModal, #deleteConModal, #deleteEventModal, #importCsvModal,
       #profileModal, #inviteUsersModal, #slotTooltip, #appToast {
         display: none !important;
@@ -206,10 +207,10 @@
     <!-- Top Header -->
     <header id="appHeader" class="sticky top-0 z-30 border-b border-slate-800/80 bg-obsidian-950/95 backdrop-blur-md transition-transform duration-200 ease-out will-change-transform">
       <!-- Slim Compact Bar (shown when header is collapsed) -->
-      <div id="headerSlimBar" class="hidden max-w-[1600px] mx-auto px-2.5 sm:px-5 h-11 flex items-center justify-between gap-2">
-        <button id="expandHeaderBtn" type="button" class="shrink-0 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100 text-[11px] font-bold flex items-center gap-1.5 transition whitespace-nowrap" title="Show header controls & filters">
+      <div id="headerSlimBar" class="hidden max-w-[1600px] mx-auto px-2 sm:px-5 h-11 flex items-center justify-between gap-1.5 sm:gap-2">
+        <button id="expandHeaderBtn" type="button" class="shrink-0 px-2 sm:px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100 text-[11px] font-bold flex items-center gap-1 transition whitespace-nowrap" title="Show header controls & filters">
           <span aria-hidden="true" class="text-xs leading-none">&#9776;</span>
-          <span>Menu</span>
+          <span class="hidden sm:inline">Menu</span>
           <span id="activeFilterBadge" class="hidden px-1.5 py-0.2 rounded-full bg-indigo-500 text-white text-[9px] font-extrabold">0</span>
         </button>
 
@@ -217,7 +218,12 @@
 
         <div id="compactDayTabsContainer" class="flex-1 min-w-0 flex items-center gap-1 overflow-x-auto no-scrollbar py-1"></div>
 
-        <button id="openItineraryCompactBtn" type="button" class="shrink-0 px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-bold flex items-center gap-1.5 transition whitespace-nowrap" title="Open My Itinerary">
+        <button id="openInterestsCompactBtn" type="button" class="shrink-0 px-2 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-500 text-white text-[11px] font-bold flex items-center gap-1 transition whitespace-nowrap" title="Open My Interests">
+          <span aria-hidden="true">&#9733;</span>
+          <span id="interestCountBadgeCompact" class="px-1 py-0.2 rounded-full bg-white/20 text-[10px] font-extrabold">0</span>
+        </button>
+
+        <button id="openItineraryCompactBtn" type="button" class="shrink-0 px-2 sm:px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-bold flex items-center gap-1 transition whitespace-nowrap" title="Open My Itinerary">
           <span class="hidden sm:inline">Itinerary</span>
           <span class="sm:hidden">Plan</span>
           <span id="pinnedCountBadgeCompact" class="px-1.5 py-0.2 rounded-full bg-white/20 text-[10px] font-extrabold">0</span>
@@ -272,8 +278,12 @@
             </div>
 
             <button id="openAddEventBtn" type="button" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-lg shadow-emerald-950/50 transition whitespace-nowrap">+ Add Event</button>
-            <button id="openImportCsvBtn" type="button" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-bold transition whitespace-nowrap">Import CSV</button>
+            <button id="openImportCsvBtn" type="button" class="hidden px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-bold transition whitespace-nowrap">Import CSV</button>
             <button id="openInviteUsersBtn" type="button" title="Manage users, invites, attendance, and default conventions" class="hidden px-3 py-1.5 rounded-xl bg-purple-600/25 hover:bg-purple-600/40 border border-purple-500/40 text-purple-200 text-xs font-bold transition whitespace-nowrap">Users</button>
+            <button id="openInterestsBtn" type="button" class="px-3 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-bold shadow-lg shadow-teal-950/50 transition flex items-center gap-1.5 whitespace-nowrap">
+              <span>My Interests</span>
+              <span id="interestCountBadge" class="px-1.5 py-0.5 rounded-full bg-white/20 text-[10px] font-extrabold">0</span>
+            </button>
             <button id="openItineraryBtn" type="button" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow-lg shadow-indigo-950/50 transition flex items-center gap-1.5 whitespace-nowrap">
               <span>My Itinerary</span>
               <span id="pinnedCountBadge" class="px-1.5 py-0.5 rounded-full bg-white/20 text-[10px] font-extrabold">0</span>
@@ -360,6 +370,29 @@
       <button id="clearItineraryBtn" type="button" class="ml-auto px-2.5 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/30 border border-rose-500/30 text-rose-300 text-[11px] font-semibold transition disabled:opacity-40 disabled:cursor-not-allowed">Clear</button>
     </div>
     <div id="itineraryContent" class="flex-1 overflow-y-auto p-5 space-y-5 text-xs"></div>
+  </aside>
+
+  <!-- Interests Drawer -->
+  <div id="interestsBackdrop" class="hidden fixed inset-0 z-40 bg-black/60 backdrop-blur-sm"></div>
+  <aside id="interestsDrawer" class="hidden fixed right-0 top-0 bottom-0 z-50 w-full max-w-md bg-obsidian-900 border-l border-slate-800 shadow-2xl flex flex-col">
+    <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between gap-2">
+      <div>
+        <h2 id="interestsHeading" class="text-base font-extrabold text-white">My Interests</h2>
+        <p id="interestsSubheading" class="text-[11px] text-slate-400"></p>
+      </div>
+      <button id="closeInterestsBtn" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 text-lg leading-none">&times;</button>
+    </div>
+    <div class="px-5 py-2.5 border-b border-slate-800/80 bg-obsidian-850 flex flex-col gap-2">
+      <div id="interestsViewModeBar" class="grid grid-cols-3 gap-1 p-1 rounded-xl bg-obsidian-950 border border-slate-800"></div>
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div id="interestsLevelFilterBar" class="flex flex-wrap items-center gap-1"></div>
+        <div class="flex items-center gap-1.5">
+          <button id="exportInterestsCsvBtn" type="button" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-[10px] font-semibold transition">CSV</button>
+          <button id="printInterestsBtn" type="button" class="px-2 py-1 rounded-lg bg-teal-600/25 hover:bg-teal-600/40 border border-teal-500/40 text-teal-300 text-[10px] font-semibold transition">Print / PDF</button>
+        </div>
+      </div>
+    </div>
+    <div id="interestsContent" class="flex-1 overflow-y-auto p-5 space-y-5 text-xs"></div>
   </aside>
 
   <!-- Add / Edit Event Modal -->
@@ -499,6 +532,13 @@
       <div>
         <h3 class="text-sm font-extrabold text-white">Delete Convention?</h3>
         <p id="deleteConMessage" class="text-xs text-slate-300 mt-1.5"></p>
+      </div>
+      <div id="deleteConWarningBox" class="hidden p-3 rounded-xl bg-amber-500/15 border border-amber-500/40 space-y-2 text-xs">
+        <p id="deleteConWarningText" class="text-amber-200 font-semibold leading-snug"></p>
+        <label class="flex items-start gap-2 cursor-pointer select-none text-[11px] text-slate-200">
+          <input id="deleteConAckChk" type="checkbox" class="mt-0.5 accent-amber-500 w-3.5 h-3.5 shrink-0 cursor-pointer">
+          <span>I understand and want to permanently delete this convention along with all user interests and pinned schedules.</span>
+        </label>
       </div>
       <div class="flex items-center justify-end gap-2">
         <button id="cancelDeleteConBtn" type="button" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition">Cancel</button>
@@ -834,6 +874,7 @@
     let unsubPins = null;
     let unsubMembers = null;
     let unsubAllowedUsers = null;
+    let unsubMyAllowedUser = null;
     let unsubUserPrefs = null;
     let allowedUsers = [];
     let allowedUserDocs = {};
@@ -848,10 +889,13 @@
     let toastTimer = null;
     let activeUser = 'scott';
     let loggedInUserKey = 'scott';
+    let currentUserRole = '';
     let editingEventId = null;
     let pendingDeleteEventId = null;
     let pendingAdminAction = null;
     let compareMode = false;
+    let interestsViewMode = 'single'; // 'single' | 'byPerson' | 'combined'
+    let interestsLevelFilter = 'ALL';
     let dynamicMembers = {};
     let currentAuthDisplayName = '';
     let customEvents = [];
@@ -1015,8 +1059,21 @@
     }
 
     function isAdmin() {
-      const displayFirst = (currentAuthUser?.displayName || '').split(' ')[0].toLowerCase();
-      return loggedInUserKey === 'scott' || displayFirst === 'scott' || (currentAuthUser?.email || '').toLowerCase().includes('scott');
+      if (!currentAuthUser) return false;
+      return currentUserRole === 'admin' || loggedInUserKey === 'scott';
+    }
+
+    function isUserAdminDoc(email, memberKey = '') {
+      const emailLower = String(email || '').toLowerCase();
+      const docData = allowedUserDocs?.[emailLower] || {};
+      if (docData.role === 'admin') return true;
+      if (memberKey === 'scott') return true;
+      return false;
+    }
+
+    function isMemberAdmin(memberKey) {
+      if (memberKey === 'scott') return true;
+      return Object.values(allowedUserDocs || {}).some(d => d && d.memberKey === memberKey && d.role === 'admin');
     }
 
     function showToast(message, tone = 'info') {
@@ -1302,11 +1359,111 @@
       document.getElementById('syncLabel').textContent = 'Live Cloud Sync';
     }
 
+    function canEditProfile(targetUser) {
+      if (!currentAuthUser) return false;
+      return isAdmin() || targetUser === loggedInUserKey;
+    }
+
+    function updateEditProfileButton() {
+      const btn = document.getElementById('editProfileBtn');
+      if (!btn) return;
+      const allowed = canEditProfile(activeUser);
+      btn.disabled = !allowed;
+      btn.title = allowed
+        ? 'Edit display name, short badge, and color'
+        : currentAuthUser
+          ? 'You can only edit your own profile'
+          : 'Sign in to edit your profile';
+      btn.classList.toggle('opacity-40', !allowed);
+      btn.classList.toggle('cursor-not-allowed', !allowed);
+    }
+
+    const NON_MEMBER_EVENT_FIELDS = new Set([
+      'id', 'type', 'name', 'slots', 'cost', 'supplies', 'location',
+      'ticketStatus', 'notes', 'links', 'sessions', 'totalSlots',
+      'createdBy', 'createdByEmail', 'createdByKey'
+    ]);
+
+    function getEventDeleteBlocker(event) {
+      const reasons = [];
+      if (!event) return { blocked: true, reasons: ['Event not found'] };
+      if (event.ticketStatus === 'Registered') {
+        reasons.push('ticket status is Registered');
+      }
+      const hasInterest = Object.keys(event).some(
+        k => !NON_MEMBER_EVENT_FIELDS.has(k) && INTEREST_LEVEL_ORDER.includes(event[k])
+      );
+      if (hasInterest) {
+        reasons.push('one or more users marked interest');
+      }
+      const sessionIds = new Set((event.sessions || []).map(s => s.id));
+      const hasPin = Object.values(groupPins || {}).some(
+        list => Array.isArray(list) && list.some(sid => sessionIds.has(sid))
+      );
+      if (hasPin) {
+        reasons.push('one or more users pinned this event');
+      }
+      return { blocked: reasons.length > 0, reasons };
+    }
+
+    function canDeleteEvent(event) {
+      if (!currentAuthUser) return false;
+      if (isAdmin()) return true;
+      return !getEventDeleteBlocker(event).blocked;
+    }
+
+    function canDeleteConvention(con) {
+      if (!currentAuthUser || !con || conventions.length <= 1) return false;
+      if (isAdmin()) return true;
+      const emailLower = (currentAuthUser.email || '').toLowerCase();
+      return Boolean(
+        (con.createdBy && con.createdBy === currentAuthUser.uid) ||
+        (con.createdByEmail && con.createdByEmail.toLowerCase() === emailLower) ||
+        (con.createdByKey && con.createdByKey === loggedInUserKey)
+      );
+    }
+
+    function updateDeleteConButton() {
+      const btn = document.getElementById('openDeleteConBtn');
+      if (!btn) return;
+      if (conventions.length <= 1) {
+        btn.disabled = true;
+        btn.title = 'Cannot delete the only convention';
+        return;
+      }
+      const allowed = canDeleteConvention(getActiveConvention());
+      btn.disabled = !allowed;
+      btn.title = allowed
+        ? 'Delete this convention'
+        : currentAuthUser
+          ? 'Only the creator or an admin can delete this convention'
+          : 'Sign in to delete a convention';
+    }
+
+    function getActiveConImpactCounts() {
+      let interestedEvents = 0;
+      customEvents.forEach(ev => {
+        const hasInterest = Object.keys(ev || {}).some(
+          k => !NON_MEMBER_EVENT_FIELDS.has(k) && INTEREST_LEVEL_ORDER.includes(ev[k])
+        );
+        if (hasInterest) interestedEvents++;
+      });
+      let pinnedSessions = 0;
+      Object.values(groupPins || {}).forEach(list => {
+        if (Array.isArray(list)) pinnedSessions += list.length;
+      });
+      return { interestedEvents, pinnedSessions };
+    }
+
     function updateAdminUI() {
       const inviteBtn = document.getElementById('openInviteUsersBtn');
       if (inviteBtn) inviteBtn.classList.toggle('hidden', !currentAuthUser || !isAdmin());
+      const importBtn = document.getElementById('openImportCsvBtn');
+      if (importBtn) importBtn.classList.toggle('hidden', !currentAuthUser || !isAdmin());
       updateAttendConButton();
       updateDefaultConButton();
+      updateEditProfileButton();
+      updateDeleteConButton();
     }
 
     function isAttendingConvention(memberKey) {
@@ -1404,6 +1561,15 @@
         const memberKey = info.memberKey || '';
         const linkedLabel = info.displayName || (memberKey ? getMemberMeta(memberKey).label : 'Auto');
         const isAttending = memberKey ? isAttendingConvention(memberKey) : false;
+        const userIsAdmin = isUserAdminDoc(email, memberKey);
+        const isSelfEmail = Boolean(currentAuthUser && email.toLowerCase() === (currentAuthUser.email || '').toLowerCase());
+        const isOwnerAccount = memberKey === 'scott';
+        const lockAdminToggle = isSelfEmail || isOwnerAccount;
+        const adminLockTitle = isOwnerAccount
+          ? 'Primary owner always has Admin privileges'
+          : isSelfEmail
+            ? 'You cannot remove your own Admin privileges'
+            : 'Grant or revoke Admin privileges';
         const effectiveDefault = getEffectiveDefaultForUser(email, memberKey);
         const effectivePill = getEffectiveMemberPill(email, memberKey);
         const colorSwatchesHTML = BADGE_COLOR_OPTIONS.map(c => {
@@ -1418,14 +1584,21 @@
               <div class="flex items-center gap-1.5 mt-0.5">
                 <span class="px-1.5 py-0.2 rounded border text-[9px] font-bold ${effectivePill}">${escapeHTML(memberKey ? getMemberMeta(memberKey).short : linkedLabel.slice(0, 2))}</span>
                 <span class="text-[10px] text-purple-300 font-semibold truncate">Linked to: ${escapeHTML(linkedLabel)}</span>
+                ${userIsAdmin ? `<span class="px-1.5 py-0.2 rounded bg-purple-500/20 border border-purple-500/40 text-purple-300 text-[9px] font-bold">Admin</span>` : ''}
               </div>
             </div>
-            ${memberKey ? `
-              <label class="shrink-0 flex items-center gap-1.5 cursor-pointer select-none px-2 py-1 rounded-lg border text-[10px] font-bold transition ${isAttending ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300' : 'bg-slate-900 border-slate-700 text-slate-400 hover:text-slate-200'}">
-                <input type="checkbox" class="accent-emerald-500 w-3.5 h-3.5 cursor-pointer" data-toggle-con-key="${escapeHTML(memberKey)}" data-toggle-con-name="${escapeHTML(linkedLabel)}" data-toggle-con-email="${escapeHTML(email)}" ${isAttending ? 'checked' : ''}>
-                <span>Attending</span>
+            <div class="shrink-0 flex flex-col items-end gap-1">
+              ${memberKey ? `
+                <label class="flex items-center gap-1.5 cursor-pointer select-none px-2 py-0.5 rounded-lg border text-[10px] font-bold transition ${isAttending ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300' : 'bg-slate-900 border-slate-700 text-slate-400 hover:text-slate-200'}">
+                  <input type="checkbox" class="accent-emerald-500 w-3.5 h-3.5 cursor-pointer" data-toggle-con-key="${escapeHTML(memberKey)}" data-toggle-con-name="${escapeHTML(linkedLabel)}" data-toggle-con-email="${escapeHTML(email)}" ${isAttending ? 'checked' : ''}>
+                  <span>Attending</span>
+                </label>
+              ` : ''}
+              <label title="${escapeHTML(adminLockTitle)}" class="flex items-center gap-1.5 select-none px-2 py-0.5 rounded-lg border text-[10px] font-bold transition ${userIsAdmin ? 'bg-purple-500/15 border-purple-500/40 text-purple-300' : 'bg-slate-900 border-slate-700 text-slate-400 hover:text-slate-200'} ${lockAdminToggle ? 'opacity-70 cursor-not-allowed' : 'cursor-pointer'}">
+                <input type="checkbox" class="accent-purple-500 w-3.5 h-3.5 ${lockAdminToggle ? 'cursor-not-allowed' : 'cursor-pointer'}" data-toggle-admin-email="${escapeHTML(email)}" data-toggle-admin-name="${escapeHTML(linkedLabel)}" ${userIsAdmin ? 'checked' : ''} ${lockAdminToggle ? 'disabled' : ''}>
+                <span>Admin</span>
               </label>
-            ` : ''}
+            </div>
           </div>
           <div class="flex items-center justify-between gap-2 pt-1 border-t border-slate-800/70">
             <span class="text-[10px] font-semibold text-slate-400 whitespace-nowrap">Default Con:</span>
@@ -1444,6 +1617,50 @@
           </div>
         </div>`;
       }).join('');
+      container.querySelectorAll('[data-toggle-admin-email]').forEach(chk => {
+        chk.addEventListener('change', async () => {
+          const email = chk.dataset.toggleAdminEmail;
+          const displayName = chk.dataset.toggleAdminName || email;
+          if (!db || !email) return;
+          const emailLower = email.toLowerCase();
+          const errBox = document.getElementById('inviteUsersError');
+          if (errBox) errBox.classList.add('hidden');
+          if (chk.checked) {
+            try {
+              await setDoc(doc(db, 'allowedUsers', emailLower), { role: 'admin' }, { merge: true });
+              if (allowedUserDocs[emailLower]) allowedUserDocs[emailLower].role = 'admin';
+              renderActiveUserSelect();
+              showToast(`${displayName} has been granted Admin privileges.`, 'success');
+            } catch (err) {
+              chk.checked = false;
+              if (errBox) {
+                errBox.textContent = 'Could not update role. Check Firestore rules.';
+                errBox.classList.remove('hidden');
+              }
+            }
+          } else {
+            chk.checked = true;
+            openAdminConfirm(
+              `Revoke Admin from ${displayName}?`,
+              `${displayName} (${email}) will return to a standard member role and will no longer be able to manage users or edit/delete others' items.`,
+              'Revoke Admin',
+              async () => {
+                try {
+                  await setDoc(doc(db, 'allowedUsers', emailLower), { role: 'member' }, { merge: true });
+                  if (allowedUserDocs[emailLower]) allowedUserDocs[emailLower].role = 'member';
+                  renderActiveUserSelect();
+                  showToast(`Revoked Admin privileges from ${displayName}.`, 'info');
+                } catch (err) {
+                  if (errBox) {
+                    errBox.textContent = 'Could not update role. Check Firestore rules.';
+                    errBox.classList.remove('hidden');
+                  }
+                }
+              }
+            );
+          }
+        });
+      });
       container.querySelectorAll('[data-user-color-pill]').forEach(btn => {
         btn.addEventListener('click', async () => {
           await setMemberBadgeColor(
@@ -1566,7 +1783,7 @@
       const keys = getMemberKeys();
       sel.innerHTML = keys.map(k => {
         const meta = getMemberMeta(k);
-        const suffix = k === 'scott' ? ' (Admin)' : '';
+        const suffix = isMemberAdmin(k) ? ' (Admin)' : '';
         return `<option value="${escapeHTML(k)}" class="bg-obsidian-900 text-slate-100" ${k === activeUser ? 'selected' : ''}>${escapeHTML(meta.label)}${suffix}</option>`;
       }).join('');
       if ([...sel.options].some(o => o.value === activeUser)) sel.value = activeUser;
@@ -1599,6 +1816,7 @@
           allowedUsers = list.sort();
           allowedUserDocs = docs;
           renderInvitedUsersList();
+          renderActiveUserSelect();
         },
         err => console.warn('allowedUsers sync error:', err)
       );
@@ -1767,6 +1985,7 @@
         return `<option value="${escapeHTML(c.id)}" ${c.id === activeConventionId ? 'selected' : ''}>${escapeHTML(label)}</option>`;
       }).join('');
       document.getElementById('openDeleteConBtn').disabled = conventions.length <= 1;
+      updateDeleteConButton();
       updateDefaultConButton();
     }
 
@@ -1777,7 +1996,7 @@
         container.innerHTML = DAYS.map(d => {
           const active = d === state.day;
           const label = compact ? d.slice(0, 3) : d;
-          const sizeCls = compact ? 'px-2.5 py-1 rounded-lg text-[11px] shrink-0' : 'px-3 py-1.5 rounded-xl text-xs';
+          const sizeCls = compact ? 'px-2 py-1 rounded-lg text-[11px] shrink-0' : 'px-3 py-1.5 rounded-xl text-xs';
           return `<button type="button" data-day="${escapeHTML(d)}" title="${escapeHTML(d)}" class="${sizeCls} font-bold border transition whitespace-nowrap ${active ? 'bg-indigo-600 border-indigo-400 text-white shadow' : 'bg-obsidian-900 border-slate-700 text-slate-300 hover:text-white'}">${escapeHTML(label)}</button>`;
         }).join('');
         container.querySelectorAll('[data-day]').forEach(btn => {
@@ -2027,6 +2246,372 @@
       document.getElementById('pinnedCountBadge').textContent = count;
       const compactBadge = document.getElementById('pinnedCountBadgeCompact');
       if (compactBadge) compactBadge.textContent = count;
+      updateInterestCounters();
+    }
+
+    const INTEREST_LEVEL_ORDER = ['High', 'Medium', 'Low'];
+    const INTEREST_LEVEL_STYLES = {
+      High: { label: 'High', pill: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40', heading: 'text-emerald-300' },
+      Medium: { label: 'Medium', pill: 'bg-amber-500/20 text-amber-300 border-amber-500/40', heading: 'text-amber-300' },
+      Low: { label: 'Low', pill: 'bg-sky-500/20 text-sky-300 border-sky-500/40', heading: 'text-sky-300' }
+    };
+
+    function getUserInterestedEvents(memberKey, levelFilter = 'ALL') {
+      const out = EVENTS.filter(ev => {
+        const lvl = ev[memberKey] || '';
+        if (!INTEREST_LEVEL_ORDER.includes(lvl)) return false;
+        if (levelFilter !== 'ALL' && lvl !== levelFilter) return false;
+        return true;
+      });
+      out.sort((a, b) => {
+        const rankDiff = INTEREST_LEVEL_ORDER.indexOf(a[memberKey]) - INTEREST_LEVEL_ORDER.indexOf(b[memberKey]);
+        return rankDiff !== 0 ? rankDiff : a.name.localeCompare(b.name);
+      });
+      return out;
+    }
+
+    function updateInterestCounters() {
+      const count = String(getUserInterestedEvents(activeUser).length);
+      const badge = document.getElementById('interestCountBadge');
+      if (badge) badge.textContent = count;
+      const compactBadge = document.getElementById('interestCountBadgeCompact');
+      if (compactBadge) compactBadge.textContent = count;
+    }
+
+    function isInterestsDrawerOpen() {
+      const drawer = document.getElementById('interestsDrawer');
+      return Boolean(drawer && !drawer.classList.contains('hidden'));
+    }
+
+    function openInterestsDrawer() {
+      closeEventDrawer();
+      renderInterests();
+      document.getElementById('interestsBackdrop').classList.remove('hidden');
+      document.getElementById('interestsDrawer').classList.remove('hidden');
+    }
+
+    function closeInterestsDrawer() {
+      document.getElementById('interestsBackdrop').classList.add('hidden');
+      document.getElementById('interestsDrawer').classList.add('hidden');
+    }
+
+    const INTEREST_LEVEL_SCORE = { High: 3, Medium: 2, Low: 1 };
+
+    function getCombinedInterestedEvents(levelFilter = 'ALL') {
+      const memberKeys = getMemberKeys();
+      const rows = [];
+      EVENTS.forEach(ev => {
+        const entries = memberKeys
+          .map(k => ({ key: k, level: ev[k] || '' }))
+          .filter(item => INTEREST_LEVEL_ORDER.includes(item.level));
+        if (!entries.length) return;
+        if (levelFilter !== 'ALL' && !entries.some(item => item.level === levelFilter)) return;
+        entries.sort((a, b) => {
+          const rankDiff = INTEREST_LEVEL_ORDER.indexOf(a.level) - INTEREST_LEVEL_ORDER.indexOf(b.level);
+          if (rankDiff !== 0) return rankDiff;
+          return getMemberMeta(a.key).label.localeCompare(getMemberMeta(b.key).label);
+        });
+        const score = entries.reduce((sum, item) => sum + (INTEREST_LEVEL_SCORE[item.level] || 0), 0);
+        rows.push({ event: ev, entries, count: entries.length, score });
+      });
+      rows.sort((a, b) => b.count - a.count || b.score - a.score || a.event.name.localeCompare(b.event.name));
+      return rows;
+    }
+
+    function renderInterests() {
+      const con = getActiveConvention();
+      const userLabel = getMemberMeta(activeUser).label;
+      const canEdit = isAdmin() || activeUser === loggedInUserKey;
+
+      const modeBar = document.getElementById('interestsViewModeBar');
+      if (modeBar) {
+        const modeOpts = [
+          { val: 'single', label: 'My List' },
+          { val: 'byPerson', label: 'By Person' },
+          { val: 'combined', label: 'Combined' }
+        ];
+        modeBar.innerHTML = modeOpts.map(opt => {
+          const active = interestsViewMode === opt.val;
+          return `<button type="button" data-interests-mode="${opt.val}" class="px-2 py-1.5 rounded-lg text-[11px] font-bold transition ${active ? 'bg-teal-600 text-white shadow' : 'text-slate-300 hover:text-white hover:bg-obsidian-850/60'}">${opt.label}</button>`;
+        }).join('');
+        modeBar.querySelectorAll('[data-interests-mode]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            interestsViewMode = btn.dataset.interestsMode;
+            renderInterests();
+          });
+        });
+      }
+
+      const filterBar = document.getElementById('interestsLevelFilterBar');
+      if (filterBar) {
+        const filterOpts = [
+          { val: 'ALL', label: 'All' },
+          { val: 'High', label: 'High' },
+          { val: 'Medium', label: 'Med' },
+          { val: 'Low', label: 'Low' }
+        ];
+        filterBar.innerHTML = filterOpts.map(opt => {
+          const active = interestsLevelFilter === opt.val;
+          return `<button type="button" data-interests-filter="${opt.val}" class="px-2 py-1 rounded-lg text-[10px] font-bold border transition ${active ? 'bg-teal-600 border-teal-400 text-white' : 'bg-obsidian-900 border-slate-700 text-slate-300 hover:text-white'}">${opt.label}</button>`;
+        }).join('');
+        filterBar.querySelectorAll('[data-interests-filter]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            interestsLevelFilter = btn.dataset.interestsFilter;
+            renderInterests();
+          });
+        });
+      }
+
+      const content = document.getElementById('interestsContent');
+      if (!content) return;
+
+      if (interestsViewMode === 'combined') {
+        const memberKeys = getMemberKeys();
+        const combinedRows = getCombinedInterestedEvents(interestsLevelFilter);
+        const sharedCount = combinedRows.filter(r => r.count >= 2).length;
+        document.getElementById('interestsHeading').textContent = 'Combined Interests';
+        document.getElementById('interestsSubheading').textContent = `${con.name} • ${combinedRows.length} event${combinedRows.length === 1 ? '' : 's'}${sharedCount ? ` • ${sharedCount} shared (2+ users)` : ''}${interestsLevelFilter === 'ALL' ? '' : ` • Filter: ${interestsLevelFilter === 'Medium' ? 'Med' : interestsLevelFilter}`}`;
+        if (!combinedRows.length) {
+          content.innerHTML = `<div class="p-6 text-center text-slate-400">${interestsLevelFilter === 'ALL' ? 'No events have any group interests yet.' : 'No events match this interest level filter.'}</div>`;
+          return;
+        }
+        content.innerHTML = combinedRows.map(({ event: ev, entries, count }) => {
+          const typeStyle = getTypeStyle(ev.type);
+          const isFree = parseCostNumber(ev.cost) === 0;
+          const isShared = count >= 2;
+          const slotSummary = ev.sessions.map(s => `${s.day.slice(0, 3)} ${s.rangeStr}`).join(' • ');
+          const userPillsHTML = entries.map(({ key, level }) => {
+            const meta = getMemberMeta(key);
+            const shortLvl = level === 'Medium' ? 'Med' : level;
+            return `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-[10px] font-bold ${meta.pill}"><span>${escapeHTML(meta.label)}:</span><span>${escapeHTML(shortLvl)}</span></span>`;
+          }).join('');
+          return `
+            <div class="p-3 rounded-xl bg-obsidian-950 border ${isShared ? 'border-indigo-500/50' : 'border-slate-800'} space-y-2">
+              <div class="flex items-start justify-between gap-2">
+                <button type="button" data-interests-open-event="${escapeHTML(ev.id)}" class="text-left min-w-0 flex-1 group">
+                  <div class="font-bold text-slate-100 group-hover:text-indigo-300 transition leading-snug">${escapeHTML(ev.name)}</div>
+                  <div class="flex flex-wrap items-center gap-1.5 mt-1">
+                    <span class="px-1.5 py-0.2 rounded border text-[9px] font-bold ${typeStyle.badge}">${escapeHTML(ev.type)}</span>
+                    <span class="text-[10px] font-semibold ${isFree ? 'text-emerald-400' : 'text-amber-300'}">${escapeHTML(isFree ? 'Free' : ev.cost)}</span>
+                    ${ev.location ? `<span class="text-[10px] text-slate-400 truncate">${escapeHTML(ev.location)}</span>` : ''}
+                  </div>
+                </button>
+                <span class="shrink-0 px-2 py-0.5 rounded-full border text-[10px] font-bold ${isShared ? 'bg-indigo-500/20 border-indigo-500/40 text-indigo-300' : 'bg-slate-800 border-slate-700 text-slate-300'}">${count}${memberKeys.length ? `/${memberKeys.length}` : ''}</span>
+              </div>
+              ${slotSummary ? `<div class="text-[10px] text-slate-400 leading-relaxed">${escapeHTML(slotSummary)}</div>` : ''}
+              <div class="flex flex-wrap items-center gap-1.5 pt-1.5 border-t border-slate-800/70">${userPillsHTML}</div>
+            </div>
+          `;
+        }).join('');
+        content.querySelectorAll('[data-interests-open-event]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            closeInterestsDrawer();
+            openEventDrawer(btn.dataset.interestsOpenEvent);
+          });
+        });
+        return;
+      }
+
+      if (interestsViewMode === 'byPerson') {
+        document.getElementById('interestsHeading').textContent = 'Interests by Person';
+        document.getElementById('interestsSubheading').textContent = `${con.name} • Everyone's event interests${interestsLevelFilter === 'ALL' ? '' : ` (${interestsLevelFilter === 'Medium' ? 'Med' : interestsLevelFilter})`}`;
+        const memberKeys = getMemberKeys();
+        if (!memberKeys.length) {
+          content.innerHTML = `<div class="p-6 text-center text-slate-400">No members in this convention yet.</div>`;
+          return;
+        }
+        content.innerHTML = memberKeys.map(u => {
+          const meta = getMemberMeta(u);
+          const allUserEvents = getUserInterestedEvents(u, 'ALL');
+          const shownEvents = getUserInterestedEvents(u, interestsLevelFilter);
+          const hCnt = allUserEvents.filter(e => e[u] === 'High').length;
+          const mCnt = allUserEvents.filter(e => e[u] === 'Medium').length;
+          const lCnt = allUserEvents.filter(e => e[u] === 'Low').length;
+          return `
+            <div class="p-3 rounded-xl bg-obsidian-950 border border-slate-800 space-y-2">
+              <div class="flex items-center justify-between gap-2 border-b border-slate-800/70 pb-1.5">
+                <span class="px-1.5 py-0.5 rounded border text-[11px] font-bold ${meta.pill}">${escapeHTML(meta.label)}</span>
+                <span class="text-[10px] font-semibold text-slate-400">${hCnt} High • ${mCnt} Med • ${lCnt} Low</span>
+              </div>
+              ${shownEvents.length ? shownEvents.map(ev => {
+                const lvl = ev[u];
+                const lvlStyle = INTEREST_LEVEL_STYLES[lvl];
+                const shortLvl = lvl === 'Medium' ? 'Med' : lvl;
+                return `
+                  <button type="button" data-interests-open-event="${escapeHTML(ev.id)}" class="w-full text-left flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg hover:bg-obsidian-850/60 transition">
+                    <span class="truncate text-slate-100 font-semibold">${escapeHTML(ev.name)}</span>
+                    <span class="shrink-0 px-1.5 py-0.5 rounded border text-[9px] font-bold ${lvlStyle.pill}">${shortLvl}</span>
+                  </button>
+                `;
+              }).join('') : `<div class="text-[10px] text-slate-500">No matching interested events</div>`}
+            </div>
+          `;
+        }).join('');
+        content.querySelectorAll('[data-interests-open-event]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            closeInterestsDrawer();
+            openEventDrawer(btn.dataset.interestsOpenEvent);
+          });
+        });
+        return;
+      }
+
+      const allUserEvents = getUserInterestedEvents(activeUser, 'ALL');
+      const hCnt = allUserEvents.filter(e => e[activeUser] === 'High').length;
+      const mCnt = allUserEvents.filter(e => e[activeUser] === 'Medium').length;
+      const lCnt = allUserEvents.filter(e => e[activeUser] === 'Low').length;
+      const shownEvents = getUserInterestedEvents(activeUser, interestsLevelFilter);
+
+      document.getElementById('interestsHeading').textContent = `${userLabel}'s Interests`;
+      document.getElementById('interestsSubheading').textContent = `${con.name} • ${allUserEvents.length} event${allUserEvents.length === 1 ? '' : 's'} (${hCnt} High • ${mCnt} Med • ${lCnt} Low)${canEdit ? '' : ' (Read-only)'}`;
+
+      if (!shownEvents.length) {
+        content.innerHTML = `<div class="p-6 text-center text-slate-400">${allUserEvents.length ? 'No events match this interest level filter.' : `No interests marked for ${escapeHTML(userLabel)} yet. Click any event bar to set High / Med / Low interest.`}</div>`;
+        return;
+      }
+
+      const myPins = new Set(groupPins[activeUser] || []);
+      const levelsToRender = interestsLevelFilter === 'ALL' ? INTEREST_LEVEL_ORDER : [interestsLevelFilter];
+
+      content.innerHTML = levelsToRender.map(lvl => {
+        const groupEvents = shownEvents.filter(e => e[activeUser] === lvl);
+        if (!groupEvents.length) return '';
+        const lvlStyle = INTEREST_LEVEL_STYLES[lvl];
+        return `
+          <div class="space-y-2">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-1">
+              <span class="text-[11px] font-bold uppercase tracking-wider ${lvlStyle.heading}">${lvlStyle.label} Interest</span>
+              <span class="text-[10px] font-bold text-slate-400">${groupEvents.length}</span>
+            </div>
+            ${groupEvents.map(ev => {
+              const typeStyle = getTypeStyle(ev.type);
+              const isFree = parseCostNumber(ev.cost) === 0;
+              const isPinned = ev.sessions.some(s => myPins.has(s.id));
+              const slotSummary = ev.sessions.map(s => `${s.day.slice(0, 3)} ${s.rangeStr}`).join(' • ');
+              const quickLevels = [
+                { val: 'High', label: 'High' },
+                { val: 'Medium', label: 'Med' },
+                { val: 'Low', label: 'Low' },
+                { val: '', label: 'None' }
+              ];
+              return `
+                <div class="p-3 rounded-xl bg-obsidian-950 border border-slate-800 space-y-2">
+                  <div class="flex items-start justify-between gap-2">
+                    <button type="button" data-interests-open-event="${escapeHTML(ev.id)}" class="text-left min-w-0 flex-1 group">
+                      <div class="font-bold text-slate-100 group-hover:text-indigo-300 transition leading-snug">${escapeHTML(ev.name)}</div>
+                      <div class="flex flex-wrap items-center gap-1.5 mt-1">
+                        <span class="px-1.5 py-0.2 rounded border text-[9px] font-bold ${typeStyle.badge}">${escapeHTML(ev.type)}</span>
+                        <span class="text-[10px] font-semibold ${isFree ? 'text-emerald-400' : 'text-amber-300'}">${escapeHTML(isFree ? 'Free' : ev.cost)}</span>
+                        ${ev.location ? `<span class="text-[10px] text-slate-400 truncate">${escapeHTML(ev.location)}</span>` : ''}
+                        ${isPinned ? `<span class="px-1.5 py-0.2 rounded bg-indigo-500/20 border border-indigo-500/40 text-indigo-300 text-[9px] font-bold">Pinned</span>` : ''}
+                      </div>
+                    </button>
+                  </div>
+                  ${slotSummary ? `<div class="text-[10px] text-slate-400 leading-relaxed">${escapeHTML(slotSummary)}</div>` : ''}
+                  <div class="flex items-center justify-end gap-1 pt-1.5 border-t border-slate-800/70">
+                    ${quickLevels.map(l => {
+                      const active = ev[activeUser] === l.val;
+                      return `<button type="button" data-quick-interest-event="${escapeHTML(ev.id)}" data-quick-interest-val="${l.val}" ${canEdit ? '' : 'disabled'} class="px-2 py-1 rounded text-[10px] font-bold border transition ${active ? 'bg-teal-600 border-teal-400 text-white' : 'bg-obsidian-900 border-slate-700 text-slate-400 hover:text-white'} ${canEdit ? '' : 'opacity-40 cursor-not-allowed'}">${l.label}</button>`;
+                    }).join('')}
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+      }).join('');
+
+      content.querySelectorAll('[data-interests-open-event]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          closeInterestsDrawer();
+          openEventDrawer(btn.dataset.interestsOpenEvent);
+        });
+      });
+      content.querySelectorAll('[data-quick-interest-event]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          if (!canEdit) return;
+          await updateEventInterest(btn.dataset.quickInterestEvent, activeUser, btn.dataset.quickInterestVal);
+        });
+      });
+    }
+
+    function exportInterestsCSV() {
+      const esc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+      let headers;
+      let rows;
+      let fileSuffix;
+      if (interestsViewMode === 'combined' || interestsViewMode === 'byPerson') {
+        const memberKeys = getMemberKeys();
+        const combined = getCombinedInterestedEvents(interestsLevelFilter);
+        headers = ['Interested Count', 'Event Name', 'Type', 'Time Slots', 'Cost', 'Location', ...memberKeys.map(k => getMemberMeta(k).label), 'Notes', 'Event Link'];
+        rows = combined.map(({ event: ev, count }) => {
+          const slots = ev.sessions.map(s => `${s.day} ${s.rangeStr}`).join('; ');
+          const link = (ev.links && ev.links[0]) || '';
+          return [count, ev.name, ev.type, slots, ev.cost, ev.location, ...memberKeys.map(k => ev[k] || ''), ev.notes, link].map(esc).join(',');
+        });
+        fileSuffix = 'combined-interests';
+      } else {
+        const events = getUserInterestedEvents(activeUser, interestsLevelFilter);
+        headers = ['Interest Level', 'Event Name', 'Type', 'Time Slots', 'Cost', 'Location', 'Ticket Status', 'Supplies', 'Notes', 'Event Link'];
+        rows = events.map(ev => {
+          const slots = ev.sessions.map(s => `${s.day} ${s.rangeStr}`).join('; ');
+          const link = (ev.links && ev.links[0]) || '';
+          return [ev[activeUser], ev.name, ev.type, slots, ev.cost, ev.location, ev.ticketStatus, ev.supplies, ev.notes, link].map(esc).join(',');
+        });
+        fileSuffix = `${activeUser}-interests`;
+      }
+      const csv = [headers.map(esc).join(','), ...rows].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${activeConventionId}-${fileSuffix}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function printInterests() {
+      const con = getActiveConvention();
+      const printArea = document.getElementById('printArea');
+      if (interestsViewMode === 'combined' || interestsViewMode === 'byPerson') {
+        const combined = getCombinedInterestedEvents(interestsLevelFilter);
+        printArea.innerHTML = `
+          <h1 style="font-size:20px;font-weight:800;margin-bottom:4px;">${escapeHTML(con.name)} — Combined Group Interests</h1>
+          <p style="font-size:12px;color:#475569;margin-bottom:16px;">${combined.length} event(s)${interestsLevelFilter === 'ALL' ? '' : ` • Filter: ${escapeHTML(interestsLevelFilter)}`}</p>
+          ${combined.map(({ event: ev, entries, count }) => {
+            const slots = ev.sessions.map(s => `${s.day} ${s.rangeStr}`).join(' | ');
+            const who = entries.map(({ key, level }) => `${getMemberMeta(key).label}: ${level === 'Medium' ? 'Med' : level}`).join(', ');
+            return `
+              <div style="border-bottom:1px solid #cbd5e1;padding:8px 0;font-size:12px;">
+                <strong>${escapeHTML(ev.name)}</strong> (${escapeHTML(ev.type)} • ${count} interested)
+                <div style="color:#0f172a;font-weight:600;">${escapeHTML(who)}</div>
+                ${slots ? `<div style="color:#334155;">${escapeHTML(slots)}</div>` : ''}
+                ${ev.location ? `<div>Location: ${escapeHTML(ev.location)} | Cost: ${escapeHTML(ev.cost || '$0')}</div>` : `<div>Cost: ${escapeHTML(ev.cost || '$0')}</div>`}
+              </div>
+            `;
+          }).join('')}
+        `;
+        window.print();
+        return;
+      }
+      const userLabel = getMemberMeta(activeUser).label;
+      const events = getUserInterestedEvents(activeUser, interestsLevelFilter);
+      printArea.innerHTML = `
+        <h1 style="font-size:20px;font-weight:800;margin-bottom:4px;">${escapeHTML(con.name)} — ${escapeHTML(userLabel)}'s Interests</h1>
+        <p style="font-size:12px;color:#475569;margin-bottom:16px;">${events.length} event(s)${interestsLevelFilter === 'ALL' ? '' : ` • Filter: ${escapeHTML(interestsLevelFilter)}`}</p>
+        ${events.map(ev => {
+          const slots = ev.sessions.map(s => `${s.day} ${s.rangeStr}`).join(' | ');
+          return `
+            <div style="border-bottom:1px solid #cbd5e1;padding:8px 0;font-size:12px;">
+              <strong>[${escapeHTML(ev[activeUser])}] ${escapeHTML(ev.name)}</strong> (${escapeHTML(ev.type)})
+              ${slots ? `<div style="color:#334155;">${escapeHTML(slots)}</div>` : ''}
+              ${ev.location ? `<div>Location: ${escapeHTML(ev.location)} | Cost: ${escapeHTML(ev.cost || '$0')}</div>` : `<div>Cost: ${escapeHTML(ev.cost || '$0')}</div>`}
+              ${ev.notes ? `<div style="color:#475569;font-style:italic;">${escapeHTML(ev.notes)}</div>` : ''}
+            </div>
+          `;
+        }).join('')}
+      `;
+      window.print();
     }
 
     async function togglePin(sessionId) {
@@ -2130,14 +2715,21 @@
         `;
       }).join('');
 
+      const deleteBlocker = getEventDeleteBlocker(event);
+      const allowDelete = canDeleteEvent(event);
+      const deleteTitle = !currentAuthUser
+        ? 'Sign in to delete events'
+        : allowDelete
+          ? 'Delete this event'
+          : `Cannot delete: ${deleteBlocker.reasons.join(', ')}`;
+
       document.getElementById('drawerContent').innerHTML = `
         <div class="p-4 rounded-xl bg-obsidian-950 border border-slate-800 space-y-3">
-          ${isAdmin() ? `
-            <div class="flex items-center justify-end gap-2 pb-2 border-b border-slate-800">
-              <button type="button" id="drawerEditEventBtn" class="px-2.5 py-1 rounded-lg bg-indigo-600/20 hover:bg-indigo-600/35 border border-indigo-500/40 text-indigo-300 text-[11px] font-bold transition">Edit Event</button>
-              <button type="button" id="drawerDeleteEventBtn" class="px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/30 border border-rose-500/30 text-rose-300 text-[11px] font-bold transition">Delete</button>
-            </div>
-          ` : ''}
+          <div class="flex items-center justify-end gap-2 pb-2 border-b border-slate-800">
+            <button type="button" id="drawerEditEventBtn" ${currentAuthUser ? '' : 'disabled title="Sign in to edit events"'} class="px-2.5 py-1 rounded-lg bg-indigo-600/20 hover:bg-indigo-600/35 border border-indigo-500/40 text-indigo-300 text-[11px] font-bold transition ${currentAuthUser ? '' : 'opacity-40 cursor-not-allowed'}">Edit Event</button>
+            <button type="button" id="drawerDeleteEventBtn" ${allowDelete ? '' : 'disabled'} title="${escapeHTML(deleteTitle)}" class="px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/30 border border-rose-500/30 text-rose-300 text-[11px] font-bold transition ${allowDelete ? '' : 'opacity-40 cursor-not-allowed'}">Delete</button>
+          </div>
+          ${!allowDelete && currentAuthUser ? `<div class="text-[10px] text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-lg px-2.5 py-1.5">Cannot delete: ${escapeHTML(deleteBlocker.reasons.join(', '))}. Only admins can delete this event.</div>` : ''}
           <div class="grid grid-cols-2 gap-3">
             <div><div class="text-[10px] font-bold uppercase text-slate-500">Cost</div><div class="text-sm font-extrabold ${isFree ? 'text-emerald-400' : 'text-amber-300'}">${escapeHTML(isFree ? '$0 (Free)' : event.cost)}</div></div>
             <div><div class="text-[10px] font-bold uppercase text-slate-500">Supplies</div><div class="text-xs font-semibold text-slate-200">${escapeHTML(event.supplies || 'NA')}</div></div>
@@ -2154,8 +2746,15 @@
         </div>
       `;
 
-      document.getElementById('drawerEditEventBtn')?.addEventListener('click', () => openEditEventModal(event.id));
+      document.getElementById('drawerEditEventBtn')?.addEventListener('click', () => {
+        if (!currentAuthUser) return;
+        openEditEventModal(event.id);
+      });
       document.getElementById('drawerDeleteEventBtn')?.addEventListener('click', () => {
+        if (!canDeleteEvent(event)) {
+          showToast(deleteTitle, 'warn');
+          return;
+        }
         pendingDeleteEventId = event.id;
         document.getElementById('deleteEventMessage').textContent = `Permanently delete "${event.name}" and all of its time slots?`;
         document.getElementById('deleteEventModal').classList.remove('hidden');
@@ -2216,10 +2815,12 @@
       if (!target) return;
       target[person] = level;
       rebuildScheduleData();
+      updateInterestCounters();
       renderTimeline();
+      if (isInterestsDrawerOpen()) renderInterests();
       if (db) {
         try {
-          await setDoc(doc(db, 'conventions', activeConventionId, 'customEvents', String(eventId)), target);
+          await setDoc(doc(db, 'conventions', activeConventionId, 'customEvents', String(eventId)), { [person]: level }, { merge: true });
         } catch (err) { console.warn('Interest save error:', err); }
       }
     }
@@ -2269,10 +2870,11 @@
       grid.innerHTML = getMemberKeys().map(k => {
         const meta = getMemberMeta(k);
         const val = eventObj ? (eventObj[k] || '') : '';
+        const canSet = isAdmin() || k === loggedInUserKey;
         return `
           <div>
             <label class="block text-[11px] font-semibold text-slate-200 mb-1 truncate">${escapeHTML(meta.label)}'s Interest</label>
-            <select data-event-interest-key="${escapeHTML(k)}" class="w-full px-2.5 py-2 rounded-xl bg-obsidian-950 border border-slate-700 text-slate-100 focus:outline-none focus:border-indigo-500">
+            <select data-event-interest-key="${escapeHTML(k)}" ${canSet ? '' : 'disabled title="Only admins can set or edit other users\' interest levels"'} class="w-full px-2.5 py-2 rounded-xl bg-obsidian-950 border border-slate-700 text-slate-100 focus:outline-none focus:border-indigo-500 ${canSet ? '' : 'opacity-45 cursor-not-allowed'}">
               <option value="" ${val === '' ? 'selected' : ''}>None</option>
               <option value="Low" ${val === 'Low' ? 'selected' : ''}>Low</option>
               <option value="Medium" ${val === 'Medium' ? 'selected' : ''}>Medium</option>
@@ -2344,6 +2946,14 @@
     async function confirmDeleteEvent() {
       if (!pendingDeleteEventId) return;
       const delId = String(pendingDeleteEventId);
+      const targetEv = EVENTS.find(e => String(e.id) === delId);
+      if (targetEv && !canDeleteEvent(targetEv)) {
+        const blocker = getEventDeleteBlocker(targetEv);
+        pendingDeleteEventId = null;
+        document.getElementById('deleteEventModal').classList.add('hidden');
+        showToast(`Cannot delete: ${blocker.reasons.join(', ')}.`, 'warn');
+        return;
+      }
       customEvents = customEvents.filter(e => String(e.id) !== delId);
       if (db) {
         try { await deleteDoc(doc(db, 'conventions', activeConventionId, 'customEvents', delId)); } catch (err) { console.warn(err); }
@@ -2472,8 +3082,10 @@
           snap.forEach(d => list.push({ id: d.id, ...d.data() }));
           customEvents = list;
           rebuildScheduleData();
+          updateInterestCounters();
           renderTypeControls();
           renderTimeline();
+          if (isInterestsDrawerOpen()) renderInterests();
         }
       );
 
@@ -2511,6 +3123,7 @@
       if (unsubPins) { unsubPins(); unsubPins = null; }
       if (unsubMembers) { unsubMembers(); unsubMembers = null; }
       if (unsubAllowedUsers) { unsubAllowedUsers(); unsubAllowedUsers = null; }
+      if (unsubMyAllowedUser) { unsubMyAllowedUser(); unsubMyAllowedUser = null; }
       if (unsubUserPrefs) { unsubUserPrefs(); unsubUserPrefs = null; }
     }
 
@@ -2572,6 +3185,7 @@
       groupPins = { scott: [], sean: [], laura: [], dave: [] };
       dynamicMembers = {};
       closeEventDrawer();
+      closeInterestsDrawer();
       renderConventionSelect();
       rebuildScheduleData();
       renderDayTabs();
@@ -2593,8 +3207,10 @@
           const btn = document.getElementById('authActionBtn');
           if (user) {
             btn.textContent = 'Sign out';
+            const wasAdmin = isAdmin();
             let matchedKey = null;
             let matchedName = null;
+            let matchedRole = '';
             const emailLower = (user.email || '').toLowerCase();
             if (db && emailLower) {
               try {
@@ -2603,6 +3219,7 @@
                   const data = allowSnap.data() || {};
                   if (data.memberKey) matchedKey = data.memberKey;
                   if (data.displayName) matchedName = data.displayName;
+                  if (data.role) matchedRole = data.role;
                 }
               } catch (e) {}
             }
@@ -2610,6 +3227,7 @@
             if (matchedKey) loggedInUserKey = matchedKey;
             else if (USERS.includes(first)) loggedInUserKey = first;
             else loggedInUserKey = user.uid;
+            currentUserRole = matchedRole || (loggedInUserKey === 'scott' ? 'admin' : 'member');
             currentAuthDisplayName = matchedName || (user.displayName || 'Guest').split(' ')[0];
             activeUser = loggedInUserKey;
             userDefaultConventionId = null;
@@ -2619,9 +3237,41 @@
             renderActiveUserSelect();
             subscribeConventions();
             subscribeAllowedUsers();
+            if (db && emailLower) {
+              if (unsubMyAllowedUser) unsubMyAllowedUser();
+              unsubMyAllowedUser = onSnapshot(
+                doc(db, 'allowedUsers', emailLower),
+                snap => {
+                  const data = snap.exists() ? (snap.data() || {}) : {};
+                  const nextRole = data.role || (loggedInUserKey === 'scott' ? 'admin' : 'member');
+                  if (nextRole !== currentUserRole) {
+                    const prevAdmin = isAdmin();
+                    currentUserRole = nextRole;
+                    const nowAdmin = isAdmin();
+                    updateAdminUI();
+                    if (nowAdmin && !prevAdmin) {
+                      subscribeAllowedUsers();
+                    } else if (!nowAdmin && prevAdmin) {
+                      if (unsubAllowedUsers) { unsubAllowedUsers(); unsubAllowedUsers = null; }
+                      if (unsubUserPrefs) { unsubUserPrefs(); unsubUserPrefs = null; }
+                      allowedUsers = [];
+                      allowedUserDocs = {};
+                      allUserPrefsByEmail = {};
+                      document.getElementById('inviteUsersModal')?.classList.add('hidden');
+                    }
+                    renderActiveUserSelect();
+                    if (isInterestsDrawerOpen()) renderInterests();
+                    if (state.activeEventId) openEventDrawer(state.activeEventId, state.activeConflictSessionId);
+                    renderTimeline();
+                  }
+                },
+                err => console.warn('My role sync error:', err)
+              );
+            }
           } else {
             btn.textContent = 'Sign in';
             allowedUsers = [];
+            currentUserRole = '';
             currentAuthDisplayName = '';
             unsubscribeAll();
             clearAllData();
@@ -2662,6 +3312,7 @@
         applyHeaderState();
       });
       document.getElementById('openItineraryCompactBtn')?.addEventListener('click', () => {
+        closeInterestsDrawer();
         renderItinerary();
         document.getElementById('itineraryBackdrop').classList.remove('hidden');
         document.getElementById('itineraryDrawer').classList.remove('hidden');
@@ -2786,6 +3437,7 @@
 
       document.getElementById('activeUserSelect').addEventListener('change', e => {
         activeUser = e.target.value;
+        updateEditProfileButton();
         updatePinnedCounters();
         renderTimeline();
       });
@@ -2800,6 +3452,7 @@
       });
 
       document.getElementById('editProfileBtn').addEventListener('click', () => {
+        if (!canEditProfile(activeUser)) return;
         const meta = getMemberMeta(activeUser);
         document.getElementById('profileDisplayName').value = meta.label;
         document.getElementById('profileShortCode').value = meta.short;
@@ -2815,6 +3468,7 @@
       document.getElementById('cancelProfileBtn').addEventListener('click', closeProfile);
       document.getElementById('profileForm').addEventListener('submit', async e => {
         e.preventDefault();
+        if (!canEditProfile(activeUser)) return;
         const displayName = document.getElementById('profileDisplayName').value.trim();
         const shortCode = document.getElementById('profileShortCode').value.trim();
         if (!displayName) return;
@@ -2844,7 +3498,15 @@
       document.getElementById('closeEventDrawerBtn').addEventListener('click', closeEventDrawer);
       document.getElementById('eventDrawerBackdrop').addEventListener('click', closeEventDrawer);
 
+      document.getElementById('openInterestsBtn')?.addEventListener('click', openInterestsDrawer);
+      document.getElementById('openInterestsCompactBtn')?.addEventListener('click', openInterestsDrawer);
+      document.getElementById('closeInterestsBtn')?.addEventListener('click', closeInterestsDrawer);
+      document.getElementById('interestsBackdrop')?.addEventListener('click', closeInterestsDrawer);
+      document.getElementById('exportInterestsCsvBtn')?.addEventListener('click', exportInterestsCSV);
+      document.getElementById('printInterestsBtn')?.addEventListener('click', printInterests);
+
       document.getElementById('openItineraryBtn').addEventListener('click', () => {
+        closeInterestsDrawer();
         renderItinerary();
         document.getElementById('itineraryBackdrop').classList.remove('hidden');
         document.getElementById('itineraryDrawer').classList.remove('hidden');
@@ -2912,6 +3574,9 @@
           finalSlots[d].push(`${formatTime24To12(s)} - ${formatTime24To12(en)}`);
           linksOrdered.push(l);
         });
+        const existingEvent = editingEventId
+          ? customEvents.find(ev => String(ev.id) === String(editingEventId))
+          : null;
         const newEvt = {
           id: editingEventId ? String(editingEventId) : `custom-${Date.now()}`,
           type, name, slots: finalSlots,
@@ -2920,10 +3585,26 @@
           location: document.getElementById('newEventLocation').value.trim(),
           ticketStatus: document.getElementById('newEventTicketStatus').value || 'Not Purchased',
           notes: document.getElementById('newEventNotes').value.trim(),
-          links: linksOrdered.some(Boolean) ? linksOrdered : []
+          links: linksOrdered.some(Boolean) ? linksOrdered : [],
+          createdBy: existingEvent?.createdBy || (currentAuthUser?.uid || ''),
+          createdByEmail: existingEvent?.createdByEmail || ((currentAuthUser?.email || '').toLowerCase()),
+          createdByKey: existingEvent?.createdByKey || loggedInUserKey
         };
+        // Preserve existing interest fields for all members when editing (so non-admins never overwrite others)
+        if (existingEvent) {
+          Object.keys(existingEvent).forEach(k => {
+            if (!NON_MEMBER_EVENT_FIELDS.has(k)) {
+              newEvt[k] = existingEvent[k];
+            }
+          });
+        }
         document.querySelectorAll('#newEventInterestsGrid [data-event-interest-key]').forEach(sel => {
-          newEvt[sel.dataset.eventInterestKey] = sel.value;
+          const memberKey = sel.dataset.eventInterestKey;
+          if (isAdmin() || memberKey === loggedInUserKey) {
+            newEvt[memberKey] = sel.value;
+          } else if (!existingEvent) {
+            newEvt[memberKey] = '';
+          }
         });
         if (editingEventId) {
           const idx = customEvents.findIndex(ev => String(ev.id) === String(editingEventId));
@@ -2985,7 +3666,14 @@
           return;
         }
         const id = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '-' + Date.now().toString().slice(-4);
-        const con = { id, name, startDate, endDate, days: getDaysFromDates(startDate, endDate), startHour, endHour };
+        const con = {
+          id, name, startDate, endDate,
+          days: getDaysFromDates(startDate, endDate),
+          startHour, endHour,
+          createdBy: currentAuthUser?.uid || '',
+          createdByEmail: (currentAuthUser?.email || '').toLowerCase(),
+          createdByKey: loggedInUserKey
+        };
         conventions.push(con);
         activeConventionId = id;
         if (db) {
@@ -3004,11 +3692,48 @@
       document.getElementById('openDeleteConBtn').addEventListener('click', () => {
         if (conventions.length <= 1) return;
         const con = getActiveConvention();
+        if (!canDeleteConvention(con)) {
+          showToast('Only the creator or an admin can delete this convention.', 'warn');
+          return;
+        }
+        const { interestedEvents, pinnedSessions } = getActiveConImpactCounts();
         document.getElementById('deleteConMessage').textContent = `This will permanently delete "${con.name}", all its events, and all pinned itineraries.`;
+        const warnBox = document.getElementById('deleteConWarningBox');
+        const warnText = document.getElementById('deleteConWarningText');
+        const ackChk = document.getElementById('deleteConAckChk');
+        const confirmBtn = document.getElementById('confirmDeleteConBtn');
+        if (interestedEvents > 0 || pinnedSessions > 0) {
+          const parts = [];
+          if (interestedEvents > 0) parts.push(`${interestedEvents} event${interestedEvents === 1 ? '' : 's'} with marked user interest`);
+          if (pinnedSessions > 0) parts.push(`${pinnedSessions} pinned session${pinnedSessions === 1 ? '' : 's'}`);
+          warnText.textContent = `Warning: This convention currently has ${parts.join(' and ')}.`;
+          warnBox.classList.remove('hidden');
+          ackChk.checked = false;
+          confirmBtn.disabled = true;
+          confirmBtn.classList.add('opacity-40', 'cursor-not-allowed');
+        } else {
+          warnBox.classList.add('hidden');
+          ackChk.checked = true;
+          confirmBtn.disabled = false;
+          confirmBtn.classList.remove('opacity-40', 'cursor-not-allowed');
+        }
         document.getElementById('deleteConModal').classList.remove('hidden');
+      });
+      document.getElementById('deleteConAckChk')?.addEventListener('change', e => {
+        const confirmBtn = document.getElementById('confirmDeleteConBtn');
+        const ok = Boolean(e.target.checked);
+        confirmBtn.disabled = !ok;
+        confirmBtn.classList.toggle('opacity-40', !ok);
+        confirmBtn.classList.toggle('cursor-not-allowed', !ok);
       });
       document.getElementById('cancelDeleteConBtn').addEventListener('click', () => document.getElementById('deleteConModal').classList.add('hidden'));
       document.getElementById('confirmDeleteConBtn').addEventListener('click', async () => {
+        const con = getActiveConvention();
+        if (!canDeleteConvention(con)) {
+          document.getElementById('deleteConModal').classList.add('hidden');
+          showToast('Only the creator or an admin can delete this convention.', 'warn');
+          return;
+        }
         const delId = activeConventionId;
         if (db) {
           try {
@@ -3039,8 +3764,9 @@
         renderTimeline();
       });
 
-      // CSV Import Modal
+      // CSV Import Modal (Admin Only)
       document.getElementById('openImportCsvBtn').addEventListener('click', () => {
+        if (!isAdmin()) return;
         document.getElementById('importCsvError').classList.add('hidden');
         document.getElementById('importCsvModal').classList.remove('hidden');
       });
@@ -3052,6 +3778,7 @@
         if (file) document.getElementById('importCsvText').value = await file.text();
       });
       document.getElementById('confirmImportCsvBtn').addEventListener('click', async () => {
+        if (!isAdmin()) return;
         const errBox = document.getElementById('importCsvError');
         errBox.classList.add('hidden');
         const raw = document.getElementById('importCsvText').value.trim();
@@ -3128,6 +3855,7 @@
             email,
             memberKey,
             displayName,
+            role: memberKey === 'scott' ? 'admin' : 'member',
             addedBy: currentAuthUser?.email || 'admin',
             addedAt: new Date().toISOString()
           });
@@ -3151,6 +3879,7 @@
 
     // Boot
     updateThemeToggleButtons();
+    updateEditProfileButton();
     applyHeaderState();
     populateHourSelects();
     renderConventionSelect();
