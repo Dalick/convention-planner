@@ -1,0 +1,13 @@
+{
+  "$schema": "https://t3.codes",
+  "scripts": [
+    {
+      "name": "Dev",
+      "command": "live-server --port=3000 --no-browser .",
+      "icon": "play",
+      "previewUrl": "http://localhost:3000",
+      "autoOpenPreview": true,
+      "stopOnSettle": true
+    }
+  ]
+}
