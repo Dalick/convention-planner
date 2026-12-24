@@ -1,5 +1,5 @@
 {
-  "$schema": "https://t3.codes",
+  "$schema": "https://t3.codes/schema/t3.json",
   "scripts": [
     {
       "name": "Dev",
@@ -12,7 +12,7 @@
     {
       "name": "Publish",
       "command": "git push origin main",
-      "icon": "rocket",
+      "icon": "build",
       "stopOnSettle": true
     }
   ]
