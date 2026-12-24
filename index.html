@@ -2993,7 +2993,7 @@
             <div class="space-y-2.5 text-slate-300">
               <ul class="list-disc pl-4 space-y-1.5">
                 <li><strong class="text-slate-100">Users (Manage Users):</strong> Invite Google accounts, link member slots, toggle <strong class="text-slate-100">Attending</strong> per convention, grant/revoke <strong class="text-slate-100">Admin</strong> roles, pre-set <strong class="text-slate-100">Default Con</strong>, and pick user <strong class="text-slate-100">Color</strong> swatches.</li>
-                <li><strong class="text-slate-100">Import CSV (Tabletop Events):</strong> Visible only to admins. Upload any Tabletop Events schedule export to auto-detect convention dates/hours, map CSV event types to RPG/Class/Demo/Game/Event, apply multi-select pre-import filters, create a new convention or safely re-import/update an existing one while preserving all group interests, notes, and pins.</li>
+                <li><strong class="text-slate-100">Import CSV (Tabletop Events):</strong> Visible only to admins. Bulk-import or re-sync a convention's schedule from a Tabletop Events CSV while preserving group interests, notes, ticket statuses, and pins. See <strong class="text-purple-300">Admin Guide: Importing Event CSV Data</strong> below for the full walkthrough.</li>
                 <li><strong class="text-slate-100">Full edit/delete access:</strong> Admins can edit any user's profile, color, interests, and itinerary, and delete any event or convention (with warnings when interests/pins exist).</li>
                 <li><strong class="text-slate-100">Owner safeguards:</strong> The primary owner (<code class="px-1 rounded bg-slate-800 text-purple-300">scott</code>) and your own signed-in email cannot have Admin revoked by accident.</li>
               </ul>
@@ -3021,6 +3021,75 @@
             </div>
           `
         });
+
+        sections.push({
+          title: 'Admin Guide: Importing Event CSV Data',
+          isAdminSection: true,
+          body: `
+            <div class="space-y-3 text-slate-300">
+              <p>Use <strong class="text-slate-100">Import CSV</strong> in the top bar (or inside <strong class="text-slate-100">Menu</strong> on phones) to load or update a convention's event schedule from a <strong class="text-slate-100">Tabletop Events</strong> CSV export.</p>
+
+              <div class="space-y-1.5">
+                <div class="text-[11px] font-bold uppercase tracking-wider text-purple-300">Supported CSV Format &amp; Columns</div>
+                <ul class="list-disc pl-4 space-y-1.5">
+                  <li><strong class="text-slate-100">Getting the file:</strong> Export the convention's events schedule CSV from Tabletop Events (<code class="px-1 rounded bg-slate-800 text-indigo-300">tabletop.events</code>). Keep the header row intact. Multi-line descriptions and quoted commas (RFC 4180) are handled automatically.</li>
+                  <li><strong class="text-slate-100">Required columns:</strong>
+                    <div class="mt-1 flex flex-wrap gap-1">
+                      <code class="px-1.5 py-0.5 rounded bg-slate-800 text-[10px] text-slate-200">Event Name</code>
+                      <code class="px-1.5 py-0.5 rounded bg-slate-800 text-[10px] text-slate-200">Event Number</code>
+                      <code class="px-1.5 py-0.5 rounded bg-slate-800 text-[10px] text-slate-200">Event Type</code>
+                      <code class="px-1.5 py-0.5 rounded bg-slate-800 text-[10px] text-slate-200">Starts</code>
+                      <code class="px-1.5 py-0.5 rounded bg-slate-800 text-[10px] text-slate-200">Start Date (UTC)</code>
+                      <code class="px-1.5 py-0.5 rounded bg-slate-800 text-[10px] text-slate-200">Duration (minutes)</code>
+                    </div>
+                  </li>
+                  <li><strong class="text-slate-100">Standard optional columns:</strong> <code class="whitespace-nowrap px-1 rounded bg-slate-800 text-[10px] text-slate-200">Host Names</code>, <code class="whitespace-nowrap px-1 rounded bg-slate-800 text-[10px] text-slate-200">Description</code>, <code class="whitespace-nowrap px-1 rounded bg-slate-800 text-[10px] text-slate-200">Price</code>, <code class="whitespace-nowrap px-1 rounded bg-slate-800 text-[10px] text-slate-200">Age Range</code>, <code class="whitespace-nowrap px-1 rounded bg-slate-800 text-[10px] text-slate-200">Max Tickets</code>, <code class="whitespace-nowrap px-1 rounded bg-slate-800 text-[10px] text-slate-200">Sold Count</code>, <code class="whitespace-nowrap px-1 rounded bg-slate-800 text-[10px] text-slate-200">Wait Count</code>, <code class="whitespace-nowrap px-1 rounded bg-slate-800 text-[10px] text-slate-200">More Info</code>, <code class="whitespace-nowrap px-1 rounded bg-slate-800 text-[10px] text-slate-200">Room</code>, <code class="whitespace-nowrap px-1 rounded bg-slate-800 text-[10px] text-slate-200">Space</code>, <code class="whitespace-nowrap px-1 rounded bg-slate-800 text-[10px] text-slate-200">Date Created</code>, <code class="whitespace-nowrap px-1 rounded bg-slate-800 text-[10px] text-slate-200">Date Updated</code>, and <code class="whitespace-nowrap px-1 rounded bg-slate-800 text-[10px] text-slate-200">View URI</code> (used for direct listing links and convention slug detection).</li>
+                  <li><strong class="text-slate-100">Recognized custom columns:</strong> <code class="whitespace-nowrap px-1 rounded bg-slate-800 text-[10px] text-slate-200">Game System</code> / <code class="whitespace-nowrap px-1 rounded bg-slate-800 text-[10px] text-slate-200">System</code> / <code class="whitespace-nowrap px-1 rounded bg-slate-800 text-[10px] text-slate-200">Rule System</code>, <code class="whitespace-nowrap px-1 rounded bg-slate-800 text-[10px] text-slate-200">Player Experience</code> / <code class="whitespace-nowrap px-1 rounded bg-slate-800 text-[10px] text-slate-200">Experience</code>, and <code class="whitespace-nowrap px-1 rounded bg-slate-800 text-[10px] text-slate-200">Player Needs</code> / <code class="whitespace-nowrap px-1 rounded bg-slate-800 text-[10px] text-slate-200">Supplies</code>. Other custom columns (such as host contact info) are safely ignored, and duplicate custom headers never overwrite standard columns.</li>
+                </ul>
+              </div>
+
+              <div class="space-y-1.5">
+                <div class="text-[11px] font-bold uppercase tracking-wider text-purple-300">Step-by-Step Import Wizard</div>
+                <ol class="list-decimal pl-4 space-y-1.5">
+                  <li><strong class="text-slate-100">Select or paste the CSV:</strong> Choose a <code class="px-1 rounded bg-slate-800 text-[10px] text-slate-200">.csv</code> file, or expand <strong class="text-slate-100">Or paste raw CSV text</strong> and click <strong class="text-slate-100">Parse Pasted CSV</strong>. A summary banner confirms parsed event counts, detected convention slug, date range, days, hours, and custom columns. Click <strong class="text-slate-100">Clear / Choose Another</strong> anytime to start over.</li>
+                  <li><strong class="text-slate-100">Choose destination convention:</strong>
+                    <ul class="list-disc pl-4 mt-1 space-y-1">
+                      <li><strong class="text-slate-100">Import into active convention:</strong> Adds new events and updates existing ones in the currently open convention. Warns automatically if the CSV's convention slug or dates appear to mismatch, and offers a checkbox to expand the convention's days or daily hours if the CSV runs outside current bounds.</li>
+                      <li><strong class="text-slate-100">Create new convention from CSV:</strong> Auto-fills a suggested name, start/end dates, days, and daily hours so you can spin up a brand-new convention and import its schedule in one click.</li>
+                    </ul>
+                  </li>
+                  <li><strong class="text-slate-100">Review Event Type mapping:</strong> Each raw CSV category is auto-mapped to <strong class="text-slate-100">RPG</strong>, <strong class="text-slate-100">Class</strong>, <strong class="text-slate-100">Demo</strong>, <strong class="text-slate-100">Game</strong>, or <strong class="text-slate-100">Event</strong> (e.g., tournaments/panels/shows → Event, demos/learn &amp; play → Demo, workshops/painting/seminars → Class, RPG/LARP → RPG). Override any mapping via its dropdown or click <strong class="text-slate-100">Reset Auto-Suggestions</strong>.</li>
+                  <li><strong class="text-slate-100">Filter, group &amp; preview:</strong>
+                    <ul class="list-disc pl-4 mt-1 space-y-1">
+                      <li>Combine multi-select chips for <strong class="text-slate-100">Mapped Types</strong>, <strong class="text-slate-100">CSV Types</strong>, and <strong class="text-slate-100">Days</strong> (with <strong class="text-slate-100">All | None</strong> shortcuts) plus the live <strong class="text-slate-100">Search</strong> box (name, #, host, system, location, description).</li>
+                      <li><strong class="text-slate-100">Group multi-slot events</strong> (on by default): Merges rows with the same Event Name and mapped Type into a single multi-slot event (<code class="px-1 rounded bg-slate-800 text-[10px] text-indigo-300">×N</code> badge) while preserving each slot's individual event #, room/table, host, cost, ticket counts, and link. Uncheck to import every row separately.</li>
+                      <li>Check live diff pills (<span class="text-emerald-400 font-bold">+New</span>, <span class="text-amber-300 font-bold">↻Updated</span>, <span class="text-slate-400 font-semibold">=Unchanged</span>), fine-tune individual checkboxes or use <strong class="text-slate-100">Select Matching</strong> / <strong class="text-slate-100">Deselect Matching</strong>, then click the green <strong class="text-slate-100">Import</strong> button to batch-sync changes to Cloud Firestore.</li>
+                    </ul>
+                  </li>
+                </ol>
+              </div>
+
+              <div class="space-y-1.5">
+                <div class="text-[11px] font-bold uppercase tracking-wider text-purple-300">Re-Importing &amp; Data Safety</div>
+                <ul class="list-disc pl-4 space-y-1.5">
+                  <li><strong class="text-slate-100">Smart diff sync:</strong> Re-importing a newer CSV matches existing events by Event Number (or group key) and only writes new or changed events — unchanged rows are skipped.</li>
+                  <li><strong class="text-slate-100">Group data is always preserved:</strong> Member interests (keeping the highest level if previously ungrouped events merge), shared notes, ticket statuses (<code class="px-1 rounded bg-slate-800 text-[10px] text-slate-200">Registered &gt; Waitlisted &gt; Not Purchased</code>), pinned sessions, and manually added time slots are never overwritten.</li>
+                  <li><strong class="text-slate-100">Unlisted / canceled events:</strong> Previously imported events missing from a newer CSV that have any interest or pins are <strong class="text-slate-100">kept and flagged</strong> with an <span class="text-rose-300 font-bold">Unlisted</span> badge (same for pinned slots removed from a multi-slot event). Unlisted events with <strong class="text-slate-100">no</strong> interests or pins are left untouched unless you check <strong class="text-slate-100">Remove unlisted previously-imported events</strong>.</li>
+                  <li><strong class="text-slate-100">Manual events stay untouched:</strong> Events created manually via <strong class="text-slate-100">+ Add Event</strong> have no Tabletop Events number and are never modified or removed by a CSV import.</li>
+                </ul>
+              </div>
+
+              <div class="p-2.5 rounded-lg bg-obsidian-900 border border-slate-800 space-y-1 text-[11px]">
+                <div class="font-bold text-slate-100">Tips for Large Schedules</div>
+                <ul class="list-disc pl-4 space-y-1 text-slate-400">
+                  <li>The preview table renders the first <strong class="text-slate-200">200</strong> matching rows for speed; click <strong class="text-indigo-300">Show all</strong> beneath the table if you need to inspect more.</li>
+                  <li>Sessions running past midnight are flagged <strong class="text-amber-300">+1d</strong> in the preview and align cleanly on the timeline.</li>
+                  <li>After importing hundreds of events, tell your group to toggle <strong class="text-slate-200">★ Interested / Pinned</strong> in the schedule header to focus only on events people care about.</li>
+                </ul>
+              </div>
+            </div>
+          `
+        });
       }
 
       container.innerHTML = sections.map(s => `
@@ -3029,7 +3098,7 @@
             <span class="flex items-center gap-2">
               <span class="help-chevron inline-block text-[10px] text-slate-400 transition-transform duration-150">&#9654;</span>
               <span>${escapeHTML(s.title)}</span>
-              ${s.isAdminSection ? `<span class="px-1.5 py-0.2 rounded bg-purple-500/20 border border-purple-500/40 text-purple-300 text-[9px] font-bold">Admin Only</span>` : ''}
+              ${s.isAdminSection ? `<span class="shrink-0 whitespace-nowrap px-1.5 py-0.2 rounded bg-purple-500/20 border border-purple-500/40 text-purple-300 text-[9px] font-bold">Admin Only</span>` : ''}
             </span>
           </summary>
           <div class="px-3.5 pb-3.5 pt-2 border-t border-slate-800/70">
