@@ -8,6 +8,12 @@
       "previewUrl": "http://localhost:3000",
       "autoOpenPreview": true,
       "stopOnSettle": true
+    },
+    {
+      "name": "Publish",
+      "command": "git push origin main",
+      "icon": "rocket",
+      "stopOnSettle": true
     }
   ]
 }
