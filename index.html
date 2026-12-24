@@ -163,6 +163,8 @@
     html.light .bg-lime-600 *,
     html.light .bg-orange-600,
     html.light .bg-orange-600 *,
+    html.light .bg-violet-600,
+    html.light .bg-violet-600 *,
     html.light [class*="bg-indigo-600/85"],
     html.light [class*="bg-rose-600/85"],
     html.light [class*="bg-teal-600/85"],
@@ -170,7 +172,9 @@
     html.light [class*="bg-fuchsia-600/85"],
     html.light [class*="bg-cyan-600/85"],
     html.light [class*="bg-lime-600/85"],
-    html.light [class*="bg-orange-600/85"] {
+    html.light [class*="bg-orange-600/85"],
+    html.light [class*="bg-violet-600/85"],
+    html.light [class*="bg-emerald-600/85"] {
       color: #ffffff !important;
     }
 
@@ -315,7 +319,11 @@
           <div id="dayTabsContainer" class="flex flex-wrap items-center gap-1.5"></div>
 
           <div class="flex flex-wrap items-center gap-2">
-            <input id="searchInput" type="search" placeholder="Search events..." class="w-40 sm:w-52 px-3 py-1.5 rounded-xl bg-obsidian-900 border border-slate-700 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:border-indigo-500" />
+            <input id="searchInput" type="search" placeholder="Search events, systems, hosts..." class="w-40 sm:w-56 px-3 py-1.5 rounded-xl bg-obsidian-900 border border-slate-700 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:border-indigo-500" />
+            <button id="focusedOnlyToggleBtn" type="button" aria-pressed="false" title="Show only events with group interest or pinned sessions" class="px-2.5 py-1.5 rounded-xl bg-obsidian-900 border border-slate-700 text-slate-300 hover:text-white text-xs font-semibold transition whitespace-nowrap flex items-center gap-1">
+              <span aria-hidden="true">&#9733;</span>
+              <span>Interested / Pinned</span>
+            </button>
             <select id="groupInterestFilter" class="px-2.5 py-1.5 rounded-xl bg-obsidian-900 border border-slate-700 text-xs font-semibold text-slate-200 focus:outline-none focus:border-indigo-500">
               <option value="all">All Interests</option>
               <option value="sean">Sean Interested</option>
@@ -503,6 +511,46 @@
           <textarea id="newEventNotes" rows="2" placeholder="e.g., Meet at front desk 15m early..." class="w-full px-3 py-2 rounded-xl bg-obsidian-950 border border-slate-700 text-slate-100 focus:outline-none focus:border-indigo-500"></textarea>
         </div>
 
+        <details id="additionalEventDetails" class="rounded-xl bg-obsidian-950/60 border border-slate-800 overflow-hidden">
+          <summary class="list-none cursor-pointer select-none px-3 py-2 flex items-center justify-between text-[11px] font-bold text-slate-300 hover:text-white hover:bg-obsidian-850/50 transition">
+            <span class="flex items-center gap-1.5">
+              <span class="help-chevron inline-block text-[10px] text-slate-400 transition-transform duration-150">&#9654;</span>
+              <span>Additional Details (Optional)</span>
+            </span>
+            <span class="text-[10px] font-normal text-slate-500">Description, Host, System, Experience, Age, More Info</span>
+          </summary>
+          <div class="p-3 pt-2 border-t border-slate-800/80 space-y-3">
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-300 mb-1" for="newEventDescription">Event Description</label>
+              <textarea id="newEventDescription" rows="3" placeholder="Official event description..." class="w-full px-3 py-2 rounded-xl bg-obsidian-950 border border-slate-700 text-slate-100 focus:outline-none focus:border-indigo-500"></textarea>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-300 mb-1" for="newEventHostNames">Host / GM Names</label>
+                <input id="newEventHostNames" type="text" placeholder="e.g., Jane Doe" class="w-full px-3 py-2 rounded-xl bg-obsidian-950 border border-slate-700 text-slate-100 focus:outline-none focus:border-indigo-500">
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-300 mb-1" for="newEventSystem">System</label>
+                <input id="newEventSystem" type="text" placeholder="e.g., D&amp;D 5e, Warhammer 40K" class="w-full px-3 py-2 rounded-xl bg-obsidian-950 border border-slate-700 text-slate-100 focus:outline-none focus:border-indigo-500">
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-300 mb-1" for="newEventExperience">Experience</label>
+                <input id="newEventExperience" type="text" placeholder="e.g., Introductory - Rules taught" class="w-full px-3 py-2 rounded-xl bg-obsidian-950 border border-slate-700 text-slate-100 focus:outline-none focus:border-indigo-500">
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-300 mb-1" for="newEventAgeRange">Age Range</label>
+                <input id="newEventAgeRange" type="text" placeholder="e.g., All Ages, Teen (13+)" class="w-full px-3 py-2 rounded-xl bg-obsidian-950 border border-slate-700 text-slate-100 focus:outline-none focus:border-indigo-500">
+              </div>
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-300 mb-1" for="newEventMoreInfoUrl">More Info URL</label>
+              <input id="newEventMoreInfoUrl" type="url" placeholder="https://boardgamegeek.com/..." class="w-full px-3 py-2 rounded-xl bg-obsidian-950 border border-slate-700 text-slate-100 focus:outline-none focus:border-indigo-500">
+            </div>
+          </div>
+        </details>
+
         <div id="newEventInterestsGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
 
         <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-800">
@@ -613,29 +661,195 @@
     </div>
   </div>
 
-  <!-- CSV Import Modal -->
-  <div id="importCsvModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-    <div class="w-full max-w-xl rounded-2xl bg-obsidian-900 border border-slate-700 shadow-2xl p-5 space-y-4">
-      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+  <!-- CSV Import Modal (Tabletop Events Wizard) -->
+  <div id="importCsvModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-2 sm:p-4">
+    <div class="w-full max-w-5xl max-h-[92vh] rounded-2xl bg-obsidian-900 border border-slate-700 shadow-2xl flex flex-col overflow-hidden">
+      <!-- Sticky Header -->
+      <div class="px-4 sm:px-5 py-3.5 border-b border-slate-800 flex items-start justify-between gap-2 shrink-0 bg-obsidian-900">
         <div>
-          <h3 class="text-sm font-extrabold text-white">Import Events from CSV</h3>
-          <p class="text-[11px] text-slate-400">Columns: Name, Type, Day, Start, End, Cost, Supplies, Location, TicketStatus, Notes, Link</p>
+          <h3 class="text-sm sm:text-base font-extrabold text-white">Import Tabletop Events Schedule (CSV)</h3>
+          <p class="text-[11px] text-slate-400">Upload a Tabletop Events convention schedule CSV to map types, filter events, and sync safely.</p>
         </div>
         <button id="closeImportCsvModalBtn" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 text-lg leading-none">&times;</button>
       </div>
-      <div class="space-y-3 text-xs">
+
+      <!-- Scrollable Body -->
+      <div class="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4 text-xs">
         <div id="importCsvError" class="hidden p-2.5 rounded-xl bg-rose-500/15 border border-rose-500/40 text-rose-300 text-[11px] font-medium"></div>
-        <div>
-          <label class="block text-[11px] font-semibold text-slate-300 mb-1" for="importCsvFile">Upload CSV File (optional)</label>
-          <input id="importCsvFile" type="file" accept=".csv,text/csv" class="w-full text-[11px] text-slate-300 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-indigo-600 file:text-white file:font-semibold hover:file:bg-indigo-500">
+
+        <!-- Step 1: File Upload / Paste -->
+        <div class="p-3.5 rounded-xl bg-obsidian-950 border border-slate-800 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <label class="text-[11px] font-bold uppercase tracking-wider text-slate-300" for="importCsvFile">1. Select Tabletop Events CSV File</label>
+            <button id="resetCsvImportBtn" type="button" class="hidden px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 text-[10px] font-semibold transition">Clear / Choose Another</button>
+          </div>
+          <input id="importCsvFile" type="file" accept=".csv,text/csv" class="w-full text-[11px] text-slate-300 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-indigo-600 file:text-white file:font-semibold hover:file:bg-indigo-500 cursor-pointer">
+          <details id="importCsvPasteDetails" class="rounded-lg bg-obsidian-900/60 border border-slate-800/80">
+            <summary class="list-none cursor-pointer select-none px-3 py-1.5 text-[11px] font-semibold text-slate-400 hover:text-slate-200 flex items-center gap-1.5">
+              <span class="help-chevron inline-block text-[9px] transition-transform duration-150">&#9654;</span>
+              <span>Or paste raw CSV text</span>
+            </summary>
+            <div class="p-2.5 pt-1.5 space-y-2 border-t border-slate-800/70">
+              <textarea id="importCsvText" rows="4" placeholder="Paste full Tabletop Events CSV contents including header row..." class="w-full px-3 py-2 rounded-xl bg-obsidian-950 border border-slate-700 text-slate-100 font-mono text-[10px] focus:outline-none focus:border-indigo-500"></textarea>
+              <div class="flex justify-end">
+                <button id="parsePastedCsvBtn" type="button" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-bold transition">Parse Pasted CSV</button>
+              </div>
+            </div>
+          </details>
         </div>
-        <div>
-          <label class="block text-[11px] font-semibold text-slate-300 mb-1" for="importCsvText">Or Paste CSV Rows</label>
-          <textarea id="importCsvText" rows="6" placeholder="Name,Type,Day,Start,End,Cost,Supplies,Location,TicketStatus,Notes,Link&#10;Mothership One-Shot,RPG,Friday,13:00,17:00,$5,Dice,Room 204,Registered,Bring pencils,https://..." class="w-full px-3 py-2 rounded-xl bg-obsidian-950 border border-slate-700 text-slate-100 font-mono text-[11px] focus:outline-none focus:border-indigo-500"></textarea>
+
+        <!-- Wizard Body (shown after valid CSV is parsed) -->
+        <div id="csvWizardBody" class="hidden space-y-4">
+          <!-- Detected CSV Metadata -->
+          <div id="csvDetectedMeta" class="p-3.5 rounded-xl bg-indigo-500/10 border border-indigo-500/30 space-y-1.5 text-[11px]"></div>
+
+          <!-- Step 2: Destination Convention -->
+          <div class="p-3.5 rounded-xl bg-obsidian-950 border border-slate-800 space-y-3">
+            <div class="text-[11px] font-bold uppercase tracking-wider text-slate-300">2. Destination Convention</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <label id="csvDestActiveLabel" class="flex items-start gap-2 p-2.5 rounded-xl border border-slate-700 bg-obsidian-900 cursor-pointer transition">
+                <input type="radio" name="csvDestMode" id="csvDestActiveRadio" value="active" checked class="mt-0.5 accent-indigo-500">
+                <div class="min-w-0">
+                  <div class="font-bold text-slate-100">Import into active convention</div>
+                  <div id="csvDestActiveName" class="text-[10px] text-slate-400 truncate"></div>
+                </div>
+              </label>
+              <label id="csvDestNewLabel" class="flex items-start gap-2 p-2.5 rounded-xl border border-slate-700 bg-obsidian-900 cursor-pointer transition">
+                <input type="radio" name="csvDestMode" id="csvDestNewRadio" value="new" class="mt-0.5 accent-indigo-500">
+                <div class="min-w-0">
+                  <div class="font-bold text-slate-100">Create new convention from CSV</div>
+                  <div class="text-[10px] text-slate-400">Auto-fills name, dates, days &amp; hours</div>
+                </div>
+              </label>
+            </div>
+
+            <!-- Active convention options / warnings -->
+            <div id="csvActiveConOptions" class="space-y-2">
+              <div id="csvConMismatchWarn" class="hidden p-2.5 rounded-xl bg-amber-500/15 border border-amber-500/40 text-amber-200 text-[11px] font-semibold"></div>
+              <label id="csvExpandBoundsWrap" class="hidden flex items-start gap-2 cursor-pointer select-none text-[11px] text-slate-200 p-2 rounded-lg bg-obsidian-900 border border-slate-800">
+                <input id="csvExpandBoundsChk" type="checkbox" checked class="mt-0.5 accent-indigo-500 shrink-0">
+                <span id="csvExpandBoundsLabel"></span>
+              </label>
+            </div>
+
+            <!-- New convention form fields -->
+            <div id="csvNewConFields" class="hidden grid grid-cols-1 sm:grid-cols-4 gap-2.5 pt-1">
+              <div class="sm:col-span-2">
+                <label class="block text-[10px] font-semibold text-slate-400 mb-1" for="csvNewConName">New Convention Name *</label>
+                <input id="csvNewConName" type="text" class="w-full px-2.5 py-1.5 rounded-lg bg-obsidian-900 border border-slate-700 text-slate-100 text-xs focus:outline-none focus:border-indigo-500">
+              </div>
+              <div>
+                <label class="block text-[10px] font-semibold text-slate-400 mb-1" for="csvNewConStartDate">Start Date</label>
+                <input id="csvNewConStartDate" type="date" class="w-full px-2.5 py-1.5 rounded-lg bg-obsidian-900 border border-slate-700 text-slate-100 text-xs focus:outline-none focus:border-indigo-500">
+              </div>
+              <div>
+                <label class="block text-[10px] font-semibold text-slate-400 mb-1" for="csvNewConEndDate">End Date</label>
+                <input id="csvNewConEndDate" type="date" class="w-full px-2.5 py-1.5 rounded-lg bg-obsidian-900 border border-slate-700 text-slate-100 text-xs focus:outline-none focus:border-indigo-500">
+              </div>
+            </div>
+          </div>
+
+          <!-- Step 3: Event Type Mapping -->
+          <div class="p-3.5 rounded-xl bg-obsidian-950 border border-slate-800 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <div class="text-[11px] font-bold uppercase tracking-wider text-slate-300">3. Event Type Mapping</div>
+                <p class="text-[10px] text-slate-400">Auto-suggested mappings to app types (RPG, Class, Demo, Game, Event). Adjust any category below.</p>
+              </div>
+              <button id="csvResetTypeMapBtn" type="button" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 text-[10px] font-semibold transition">Reset Auto-Suggestions</button>
+            </div>
+            <div id="csvTypeMappingBody" class="grid grid-cols-1 md:grid-cols-2 gap-2"></div>
+          </div>
+
+          <!-- Step 4: Pre-Import Multi-Select Filters & Preview -->
+          <div class="p-3.5 rounded-xl bg-obsidian-950 border border-slate-800 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <div class="text-[11px] font-bold uppercase tracking-wider text-slate-300">4. Filter &amp; Select Events to Import</div>
+                <p class="text-[10px] text-slate-400">Import the entire schedule or combine multi-select filters to include/exclude specific types, days, or events.</p>
+              </div>
+              <input id="csvPreviewSearch" type="search" placeholder="Filter preview by name, host, system, #..." class="w-full sm:w-64 px-2.5 py-1.5 rounded-lg bg-obsidian-900 border border-slate-700 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:border-indigo-500">
+            </div>
+
+            <!-- Multi-select filter rows -->
+            <div class="space-y-2 pt-1 border-t border-slate-800/70">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="text-[10px] font-bold uppercase text-slate-400 mr-1">Mapped Types:</span>
+                <div id="csvFilterMappedTypes" class="flex flex-wrap items-center gap-1"></div>
+                <button id="csvMappedAllBtn" type="button" class="ml-1 text-[10px] text-indigo-300 hover:text-indigo-200 font-semibold">All</button>
+                <span class="text-slate-600 text-[10px]">|</span>
+                <button id="csvMappedNoneBtn" type="button" class="text-[10px] text-slate-400 hover:text-white font-semibold">None</button>
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="text-[10px] font-bold uppercase text-slate-400 mr-1">CSV Types:</span>
+                <div id="csvFilterRawTypes" class="flex flex-wrap items-center gap-1"></div>
+                <button id="csvRawAllBtn" type="button" class="ml-1 text-[10px] text-indigo-300 hover:text-indigo-200 font-semibold">All</button>
+                <span class="text-slate-600 text-[10px]">|</span>
+                <button id="csvRawNoneBtn" type="button" class="text-[10px] text-slate-400 hover:text-white font-semibold">None</button>
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="text-[10px] font-bold uppercase text-slate-400 mr-1">Days:</span>
+                <div id="csvFilterDays" class="flex flex-wrap items-center gap-1"></div>
+                <button id="csvDaysAllBtn" type="button" class="ml-1 text-[10px] text-indigo-300 hover:text-indigo-200 font-semibold">All</button>
+                <span class="text-slate-600 text-[10px]">|</span>
+                <button id="csvDaysNoneBtn" type="button" class="text-[10px] text-slate-400 hover:text-white font-semibold">None</button>
+              </div>
+            </div>
+
+            <!-- Diff & selection toolbar -->
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800/70">
+              <div id="csvDiffSummary" class="flex flex-wrap items-center gap-1.5 text-[11px]"></div>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <button id="csvSelectMatchingBtn" type="button" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-[10px] font-semibold transition">Select Matching</button>
+                <button id="csvDeselectMatchingBtn" type="button" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-[10px] font-semibold transition">Deselect Matching</button>
+              </div>
+            </div>
+
+            <!-- Unlisted / Canceled Events Notice (Re-import only) -->
+            <div id="csvUnlistedSection" class="hidden p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/35 space-y-2 text-[11px]">
+              <div id="csvUnlistedProtectedMsg" class="hidden text-amber-200 font-semibold"></div>
+              <label id="csvRemoveUnlistedWrap" class="hidden flex items-start gap-2 cursor-pointer select-none text-slate-200">
+                <input id="csvRemoveUnlistedUnratedChk" type="checkbox" class="mt-0.5 accent-rose-500 shrink-0">
+                <span id="csvRemoveUnlistedLabel"></span>
+              </label>
+            </div>
+
+            <!-- Scrollable Preview Table -->
+            <div id="csvPreviewTableWrap" class="max-h-72 overflow-auto rounded-xl border border-slate-800 bg-obsidian-900/70">
+              <table class="w-full text-left border-collapse text-[11px]">
+                <thead class="sticky top-0 z-10 bg-obsidian-950 border-b border-slate-800 text-[10px] uppercase text-slate-400">
+                  <tr>
+                    <th class="py-2 px-2 w-7 text-center"><input id="csvHeaderCheckAll" type="checkbox" class="accent-indigo-500 cursor-pointer" title="Toggle all visible matching rows"></th>
+                    <th class="py-2 px-2 w-12">#</th>
+                    <th class="py-2 px-2">Event</th>
+                    <th class="py-2 px-2 w-20">Type</th>
+                    <th class="py-2 px-2 w-36">Day &amp; Time</th>
+                    <th class="py-2 px-2 w-14">Cost</th>
+                    <th class="py-2 px-2 w-20">Status</th>
+                  </tr>
+                </thead>
+                <tbody id="csvPreviewTableBody" class="divide-y divide-slate-800/60"></tbody>
+              </table>
+            </div>
+            <div id="csvPreviewFooterNote" class="flex items-center justify-between text-[10px] text-slate-400"></div>
+          </div>
         </div>
-        <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-800">
-          <button id="cancelImportCsvBtn" type="button" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold transition">Cancel</button>
-          <button id="confirmImportCsvBtn" type="button" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold transition">Import Events</button>
+      </div>
+
+      <!-- Sticky Footer -->
+      <div class="px-4 sm:px-5 py-3 border-t border-slate-800 bg-obsidian-900 shrink-0 space-y-2">
+        <div id="csvImportProgressWrap" class="hidden space-y-1">
+          <div class="flex items-center justify-between text-[11px] font-semibold text-indigo-300">
+            <span id="csvImportProgressLabel">Importing events...</span>
+            <span id="csvImportProgressPct">0%</span>
+          </div>
+          <div class="w-full h-2 rounded-full bg-slate-800 overflow-hidden">
+            <div id="csvImportProgressBar" class="h-full bg-emerald-500 transition-all duration-150" style="width:0%"></div>
+          </div>
+        </div>
+        <div class="flex items-center justify-end gap-2">
+          <button id="cancelImportCsvBtn" type="button" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition">Cancel</button>
+          <button id="confirmImportCsvBtn" type="button" disabled class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition disabled:opacity-40 disabled:cursor-not-allowed">Import Events</button>
         </div>
       </div>
     </div>
@@ -725,7 +939,7 @@
     import {
       initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
       enableNetwork, disableNetwork,
-      doc, setDoc, deleteDoc, collection, onSnapshot, getDocs, getDoc
+      doc, setDoc, deleteDoc, collection, onSnapshot, getDocs, getDoc, writeBatch
     } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
     import {
       getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged
@@ -878,18 +1092,21 @@
       });
     }
 
+    const CORE_EVENT_TYPES = ['RPG', 'Class', 'Demo', 'Game', 'Event'];
+
     const TYPE_STYLES = {
       RPG: { bar: 'bg-indigo-600/85 hover:bg-indigo-500 border-indigo-400/70', badge: 'bg-indigo-500/20 text-indigo-300 border-indigo-500/40', tag: 'bg-indigo-600 text-white' },
       Class: { bar: 'bg-rose-600/85 hover:bg-rose-500 border-rose-400/70', badge: 'bg-rose-500/20 text-rose-300 border-rose-500/40', tag: 'bg-rose-600 text-white' },
       Demo: { bar: 'bg-teal-600/85 hover:bg-teal-500 border-teal-400/70', badge: 'bg-teal-500/20 text-teal-300 border-teal-500/40', tag: 'bg-teal-600 text-white' },
-      Game: { bar: 'bg-amber-600/85 hover:bg-amber-500 border-amber-400/70', badge: 'bg-amber-500/20 text-amber-300 border-amber-500/40', tag: 'bg-amber-600 text-white' }
+      Game: { bar: 'bg-amber-600/85 hover:bg-amber-500 border-amber-400/70', badge: 'bg-amber-500/20 text-amber-300 border-amber-500/40', tag: 'bg-amber-600 text-white' },
+      Event: { bar: 'bg-lime-600/85 hover:bg-lime-500 border-lime-400/70', badge: 'bg-lime-500/20 text-lime-300 border-lime-500/40', tag: 'bg-lime-600 text-white' }
     };
 
     const CUSTOM_PALETTE = [
       { bar: 'bg-fuchsia-600/85 hover:bg-fuchsia-500 border-fuchsia-400/70', badge: 'bg-fuchsia-500/20 text-fuchsia-300 border-fuchsia-500/40', tag: 'bg-fuchsia-600 text-white' },
       { bar: 'bg-cyan-600/85 hover:bg-cyan-500 border-cyan-400/70', badge: 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40', tag: 'bg-cyan-600 text-white' },
-      { bar: 'bg-lime-600/85 hover:bg-lime-500 border-lime-400/70', badge: 'bg-lime-500/20 text-lime-300 border-lime-500/40', tag: 'bg-lime-600 text-white' },
-      { bar: 'bg-orange-600/85 hover:bg-orange-500 border-orange-400/70', badge: 'bg-orange-500/20 text-orange-300 border-orange-500/40', tag: 'bg-orange-600 text-white' }
+      { bar: 'bg-orange-600/85 hover:bg-orange-500 border-orange-400/70', badge: 'bg-orange-500/20 text-orange-300 border-orange-500/40', tag: 'bg-orange-600 text-white' },
+      { bar: 'bg-emerald-600/85 hover:bg-emerald-500 border-emerald-400/70', badge: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40', tag: 'bg-emerald-600 text-white' }
     ];
 
     const RAW_EVENTS = [
@@ -949,10 +1166,12 @@
     let END_HOUR = DEFAULT_CAPTAINCON.endHour;
     let EVENTS = [];
     let ALL_SESSIONS = [];
+    let SESSION_BY_ID = new Map();
 
     const state = {
       day: 'Friday',
       search: '',
+      focusedOnly: false,
       groupInterest: 'all',
       typeFilter: 'ALL',
       activeEventId: null,
@@ -1040,10 +1259,23 @@
       if (!badge) return;
       let count = 0;
       if (state.search) count++;
+      if (state.focusedOnly) count++;
       if (state.groupInterest && state.groupInterest !== 'all') count++;
       if (state.typeFilter && state.typeFilter !== 'ALL') count++;
       badge.textContent = String(count);
       badge.classList.toggle('hidden', count === 0);
+    }
+
+    function updateFocusedOnlyButton() {
+      const btn = document.getElementById('focusedOnlyToggleBtn');
+      if (!btn) return;
+      const active = Boolean(state.focusedOnly);
+      btn.setAttribute('aria-pressed', String(active));
+      btn.className = `px-2.5 py-1.5 rounded-xl border text-xs font-semibold transition whitespace-nowrap flex items-center gap-1 ${
+        active
+          ? 'bg-teal-600 border-teal-400 text-white shadow'
+          : 'bg-obsidian-900 border-slate-700 text-slate-300 hover:text-white'
+      }`;
     }
 
     function escapeHTML(str) {
@@ -1356,10 +1588,34 @@
       return checks.filter(Boolean);
     }
 
+    const SESSION_CON_STORAGE_KEY = 'convPlanner_sessionConId';
+    const SESSION_DAY_STORAGE_KEY = 'convPlanner_sessionDay';
+
+    function saveSessionConvention(conId, day = null) {
+      try {
+        if (conId) sessionStorage.setItem(SESSION_CON_STORAGE_KEY, conId);
+        else sessionStorage.removeItem(SESSION_CON_STORAGE_KEY);
+        if (day) sessionStorage.setItem(SESSION_DAY_STORAGE_KEY, day);
+        else if (day === '') sessionStorage.removeItem(SESSION_DAY_STORAGE_KEY);
+      } catch (e) {}
+    }
+
+    function readSessionConvention() {
+      try {
+        return {
+          conId: sessionStorage.getItem(SESSION_CON_STORAGE_KEY) || null,
+          day: sessionStorage.getItem(SESSION_DAY_STORAGE_KEY) || null
+        };
+      } catch (e) {
+        return { conId: null, day: null };
+      }
+    }
+
     async function resolveInitialConventionAfterLogin() {
       if (!currentAuthUser || hasResolvedInitialCon || resolvingInitialCon || !conventions.length) return;
       resolvingInitialCon = true;
       const resolvingForUid = currentAuthUser.uid;
+      let restoredSessionDay = null;
       try {
         if (!userDefaultPrefLoaded) {
           await loadUserDefaultConvention();
@@ -1367,8 +1623,12 @@
         const attendingIds = await getUserAttendingConventionIds();
         if (!currentAuthUser || currentAuthUser.uid !== resolvingForUid) return;
 
+        const sessionSaved = readSessionConvention();
         let targetId = null;
-        if (userDefaultConventionId && conventions.some(c => c.id === userDefaultConventionId)) {
+        if (sessionSaved.conId && conventions.some(c => c.id === sessionSaved.conId)) {
+          targetId = sessionSaved.conId;
+          restoredSessionDay = sessionSaved.day;
+        } else if (userDefaultConventionId && conventions.some(c => c.id === userDefaultConventionId)) {
           targetId = userDefaultConventionId;
         } else if (attendingIds.length === 1) {
           targetId = attendingIds[0];
@@ -1382,6 +1642,7 @@
         }
 
         activeConventionId = targetId;
+        saveSessionConvention(activeConventionId);
         hasResolvedInitialCon = true;
       } catch (err) {
         console.warn('Initial convention resolution error:', err);
@@ -1397,6 +1658,9 @@
       renderConventionSelect();
       subscribeActiveConvention();
       rebuildScheduleData();
+      if (restoredSessionDay && DAYS.includes(restoredSessionDay)) {
+        state.day = restoredSessionDay;
+      }
       renderDayTabs();
       renderTypeControls();
       renderTimeline();
@@ -1426,8 +1690,34 @@
     const NON_MEMBER_EVENT_FIELDS = new Set([
       'id', 'type', 'name', 'slots', 'cost', 'supplies', 'location',
       'ticketStatus', 'notes', 'links', 'sessions', 'totalSlots',
-      'createdBy', 'createdByEmail', 'createdByKey'
+      'createdBy', 'createdByEmail', 'createdByKey',
+      'eventNumber', 'tteSlug', 'hostNames', 'description', 'ageRange',
+      'maxTickets', 'soldCount', 'waitCount', 'startsRaw', 'startDateUtc',
+      'durationMinutes', 'moreInfoUrl', 'room', 'space', 'dateCreated',
+      'dateUpdated', 'viewUri', 'system', 'experience', 'canceledInImport',
+      'importedAt'
     ]);
+
+    async function commitFirestoreBatches(ops, onProgress = null) {
+      if (!db || !ops.length) return;
+      const CHUNK = 400;
+      const total = ops.length;
+      let done = 0;
+      for (let i = 0; i < total; i += CHUNK) {
+        const slice = ops.slice(i, i + CHUNK);
+        const batch = writeBatch(db);
+        slice.forEach(op => {
+          if (op.kind === 'delete') {
+            batch.delete(op.ref);
+          } else {
+            batch.set(op.ref, op.data, op.options || {});
+          }
+        });
+        await batch.commit();
+        done += slice.length;
+        if (typeof onProgress === 'function') onProgress(done, total);
+      }
+    }
 
     function getEventDeleteBlocker(event) {
       const reasons = [];
@@ -1500,6 +1790,50 @@
       return { interestedEvents, pinnedSessions };
     }
 
+    function getMemberConImpactCounts(memberKey) {
+      if (!memberKey) return { interestedEvents: 0, pinnedSessions: 0 };
+      let interestedEvents = 0;
+      customEvents.forEach(ev => {
+        if (INTEREST_LEVEL_ORDER.includes(ev?.[memberKey])) interestedEvents++;
+      });
+      const pinnedSessions = Array.isArray(groupPins?.[memberKey]) ? groupPins[memberKey].length : 0;
+      return { interestedEvents, pinnedSessions };
+    }
+
+    async function removeMemberFromActiveConvention(memberKey) {
+      if (!memberKey) return;
+      const ops = [];
+      if (db) {
+        ops.push({ kind: 'delete', ref: doc(db, 'conventions', activeConventionId, 'members', memberKey) });
+        ops.push({ kind: 'delete', ref: doc(db, 'conventions', activeConventionId, 'pins', memberKey) });
+      }
+      customEvents.forEach(ev => {
+        if (ev && ev[memberKey]) {
+          ev[memberKey] = '';
+          if (db) {
+            ops.push({
+              kind: 'set',
+              ref: doc(db, 'conventions', activeConventionId, 'customEvents', String(ev.id)),
+              data: { [memberKey]: '' },
+              options: { merge: true }
+            });
+          }
+        }
+      });
+      if (groupPins && groupPins[memberKey]) {
+        groupPins[memberKey] = [];
+      }
+      if (db && ops.length) {
+        await commitFirestoreBatches(ops);
+      }
+      rebuildScheduleData();
+      updateInterestCounters();
+      updatePinnedCounters();
+      renderTimeline();
+      if (isInterestsDrawerOpen()) renderInterests();
+      if (state.activeEventId) openEventDrawer(state.activeEventId, state.activeConflictSessionId);
+    }
+
     function updateAdminUI() {
       const inviteBtn = document.getElementById('openInviteUsersBtn');
       if (inviteBtn) inviteBtn.classList.toggle('hidden', !currentAuthUser || !isAdmin());
@@ -1561,14 +1895,20 @@
           if (!db || !memberKey) return;
           const label = getMemberMeta(memberKey).label;
           const conName = getActiveConvention().name;
+          const { interestedEvents, pinnedSessions } = getMemberConImpactCounts(memberKey);
+          const impactParts = [];
+          if (pinnedSessions > 0) impactParts.push(`${pinnedSessions} pinned session${pinnedSessions === 1 ? '' : 's'}`);
+          if (interestedEvents > 0) impactParts.push(`${interestedEvents} event${interestedEvents === 1 ? '' : 's'} marked as interested`);
+          const impactNote = impactParts.length
+            ? ` Warning: ${label} currently has ${impactParts.join(' and ')} in "${conName}".`
+            : '';
           openAdminConfirm(
             `Remove ${label} from ${conName}?`,
-            `This will remove ${label} from "${conName}" and delete their pinned itinerary for this convention only. Their global invite and attendance at other conventions will remain intact.`,
+            `This will remove ${label} from "${conName}" and permanently clear their pinned itinerary and event interests for this convention only.${impactNote} Their global invite and attendance at other conventions will remain intact.`,
             'Remove from Con',
             async () => {
               try {
-                await deleteDoc(doc(db, 'conventions', activeConventionId, 'members', memberKey));
-                await deleteDoc(doc(db, 'conventions', activeConventionId, 'pins', memberKey));
+                await removeMemberFromActiveConvention(memberKey);
               } catch (err) {
                 const errBox = document.getElementById('inviteUsersError');
                 errBox.textContent = 'Could not remove attendee. Check Firestore rules.';
@@ -1752,14 +2092,20 @@
           } else {
             // Keep checked until admin confirms removal
             chk.checked = true;
+            const { interestedEvents, pinnedSessions } = getMemberConImpactCounts(memberKey);
+            const impactParts = [];
+            if (pinnedSessions > 0) impactParts.push(`${pinnedSessions} pinned session${pinnedSessions === 1 ? '' : 's'}`);
+            if (interestedEvents > 0) impactParts.push(`${interestedEvents} event${interestedEvents === 1 ? '' : 's'} marked as interested`);
+            const impactNote = impactParts.length
+              ? ` Warning: ${displayName} currently has ${impactParts.join(' and ')} in "${conName}".`
+              : '';
             openAdminConfirm(
               `Remove ${displayName} from ${conName}?`,
-              `This will remove ${displayName} from "${conName}" and delete their pinned itinerary for this convention only. Their global invite and attendance at other conventions will remain intact.`,
+              `This will remove ${displayName} from "${conName}" and permanently clear their pinned itinerary and event interests for this convention only.${impactNote} Their global invite and attendance at other conventions will remain intact.`,
               'Remove from Con',
               async () => {
                 try {
-                  await deleteDoc(doc(db, 'conventions', activeConventionId, 'members', memberKey));
-                  await deleteDoc(doc(db, 'conventions', activeConventionId, 'pins', memberKey));
+                  await removeMemberFromActiveConvention(memberKey);
                 } catch (err) {
                   const errBox = document.getElementById('inviteUsersError');
                   errBox.textContent = 'Could not remove attendee. Check Firestore rules.';
@@ -1886,6 +2232,8 @@
     }
 
     function canEditItinerary(targetUser) {
+      if (!currentAuthUser || !targetUser) return false;
+      if (!isAttendingConvention(targetUser)) return false;
       return isAdmin() || targetUser === loggedInUserKey;
     }
 
@@ -1968,21 +2316,29 @@
 
       EVENTS = [];
       ALL_SESSIONS = [];
+      SESSION_BY_ID = new Map();
 
       merged.forEach(raw => {
         const sessions = [];
         let linkIdx = 0;
         const slotsObj = raw.slots || {};
+        const isTteImported = Boolean(raw.eventNumber !== undefined && raw.eventNumber !== null && String(raw.eventNumber).trim() !== '');
         Object.keys(slotsObj).forEach(day => {
           (slotsObj[day] || []).forEach(rangeStr => {
             const parts = String(rangeStr).split(' - ');
             if (parts.length !== 2) return;
             const startMin = parseTimeToMinutes(parts[0]);
             let endMin = parseTimeToMinutes(parts[1]);
-            if (endMin <= startMin) endMin += 24 * 60;
+            const rawDur = Number(raw.durationMinutes);
+            if (isTteImported && Number.isFinite(rawDur) && rawDur > 0 && Object.keys(slotsObj).length === 1 && (slotsObj[day] || []).length === 1) {
+              endMin = startMin + rawDur;
+            } else if (endMin <= startMin) {
+              endMin += 24 * 60;
+            }
             const link = (raw.links && (raw.links[linkIdx] || raw.links[0])) || '';
+            const sessionId = isTteImported ? `${raw.id}__s${linkIdx}` : `${raw.id}__${day}__${linkIdx}`;
             const sess = {
-              id: `${raw.id}__${day}__${linkIdx}`,
+              id: sessionId,
               eventId: raw.id,
               eventName: raw.name,
               eventType: raw.type || 'Game',
@@ -2000,10 +2356,20 @@
               location: raw.location || '',
               ticketStatus: raw.ticketStatus || 'Not Purchased',
               notes: raw.notes || '',
+              hostNames: raw.hostNames || '',
+              system: raw.system || '',
+              experience: raw.experience || '',
+              ageRange: raw.ageRange || '',
+              eventNumber: raw.eventNumber || '',
+              maxTickets: raw.maxTickets,
+              soldCount: raw.soldCount,
+              waitCount: raw.waitCount,
+              canceledInImport: Boolean(raw.canceledInImport),
               link
             };
             sessions.push(sess);
             ALL_SESSIONS.push(sess);
+            SESSION_BY_ID.set(sess.id, sess);
             linkIdx++;
           });
         });
@@ -2047,6 +2413,7 @@
         container.querySelectorAll('[data-day]').forEach(btn => {
           btn.addEventListener('click', () => {
             state.day = btn.dataset.day;
+            saveSessionConvention(activeConventionId, state.day);
             hideTooltip();
             if (state.activeConflictSessionId) {
               const s = ALL_SESSIONS.find(item => item.id === state.activeConflictSessionId);
@@ -2063,11 +2430,21 @@
     }
 
     function renderTypeControls() {
-      const types = ['RPG', 'Class', 'Demo', 'Game'];
-      EVENTS.forEach(e => { if (e.type && !types.includes(e.type)) types.push(e.type); });
+      const allTypes = [...CORE_EVENT_TYPES];
+      const usedSet = new Set();
+      EVENTS.forEach(e => {
+        if (e.type) {
+          usedSet.add(e.type);
+          if (!allTypes.includes(e.type)) allTypes.push(e.type);
+        }
+      });
+      const usedTypes = allTypes.filter(t => usedSet.has(t));
+      if (state.typeFilter !== 'ALL' && !usedTypes.includes(state.typeFilter)) {
+        state.typeFilter = 'ALL';
+      }
 
       const filterContainer = document.getElementById('typeFilterContainer');
-      filterContainer.innerHTML = ['ALL', ...types].map(t => {
+      filterContainer.innerHTML = ['ALL', ...usedTypes].map(t => {
         const active = state.typeFilter === t;
         if (t === 'ALL') {
           return `<button type="button" data-type-filter="ALL" class="px-2 py-1 rounded-lg text-[10px] font-bold border transition ${active ? 'bg-indigo-600 border-indigo-400 text-white' : 'bg-obsidian-900 border-slate-700 text-slate-300 hover:text-white'}">All Types</button>`;
@@ -2085,15 +2462,25 @@
 
       const typeSelect = document.getElementById('newEventType');
       const prevVal = typeSelect.value;
-      typeSelect.innerHTML = types.map(t => `<option value="${escapeHTML(t)}">${escapeHTML(t)}</option>`).join('') + `<option value="__CUSTOM__">+ Custom Type...</option>`;
+      typeSelect.innerHTML = allTypes.map(t => `<option value="${escapeHTML(t)}">${escapeHTML(t)}</option>`).join('') + `<option value="__CUSTOM__">+ Custom Type...</option>`;
       if ([...typeSelect.options].some(o => o.value === prevVal)) typeSelect.value = prevVal;
+    }
+
+    function eventHasAnyInterestOrPin(event) {
+      if (!event) return false;
+      const hasInterest = Object.keys(event).some(
+        k => !NON_MEMBER_EVENT_FIELDS.has(k) && INTEREST_LEVEL_ORDER.includes(event[k])
+      );
+      if (hasInterest) return true;
+      return (event.sessions || []).some(s => getPinnedUsersForSession(s.id).length > 0);
     }
 
     function matchesFilters(event) {
       if (state.typeFilter !== 'ALL' && event.type !== state.typeFilter) return false;
+      if (state.focusedOnly && !eventHasAnyInterestOrPin(event)) return false;
       if (state.search) {
         const q = state.search.toLowerCase();
-        const hay = `${event.name} ${event.type} ${event.location || ''} ${event.notes || ''}`.toLowerCase();
+        const hay = `${event.name} ${event.type} ${event.location || ''} ${event.room || ''} ${event.space || ''} ${event.notes || ''} ${event.description || ''} ${event.hostNames || ''} ${event.system || ''} ${event.experience || ''} ${event.ageRange || ''} ${event.eventNumber ? '#' + event.eventNumber + ' ' + event.eventNumber : ''}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       if (state.groupInterest === 'sean' && !event.sean) return false;
@@ -2147,18 +2534,28 @@
         }).filter(Boolean).join(' ');
 
         const barsHTML = daySessions.map(sess => {
-          const leftPct = Math.max(0, ((sess.startMin - startMinBound) / totalMins) * 100);
-          const rightPct = Math.min(100, ((sess.endMin - startMinBound) / totalMins) * 100);
+          const endMinBound = END_HOUR * 60;
+          const startsBeforeGrid = sess.startMin < startMinBound;
+          const extendsPastGrid = sess.endMin > endMinBound;
+          const leftPct = Math.max(0, Math.min(98, ((sess.startMin - startMinBound) / totalMins) * 100));
+          const rightPct = Math.max(leftPct + 2, Math.min(100, ((sess.endMin - startMinBound) / totalMins) * 100));
           const widthPct = Math.max(2, rightPct - leftPct);
+          const insetLeftPx = leftPct <= 0.01 ? 3 : 0;
+          const insetRightPx = rightPct >= 99.99 ? 3 : 0;
+          const leftCss = insetLeftPx ? `calc(${leftPct}% + ${insetLeftPx}px)` : `${leftPct}%`;
+          const widthCss = (insetLeftPx + insetRightPx)
+            ? `calc(${widthPct}% - ${insetLeftPx + insetRightPx}px)`
+            : `${widthPct}%`;
           const pinnedUsers = getPinnedUsersForSession(sess.id);
           const isPinnedByMe = pinnedUsers.includes(activeUser);
+          const overflowTag = extendsPastGrid ? (sess.endMin > 24 * 60 ? ' +1d' : ' →') : '';
 
           return `
-            <button type="button" data-session-id="${escapeHTML(sess.id)}" data-event-id="${escapeHTML(event.id)}"
-              class="absolute top-1.5 bottom-1.5 rounded-lg border text-left px-2 flex items-center justify-between gap-1 overflow-hidden shadow transition z-0 ${style.bar} ${isPinnedByMe ? 'ring-2 ring-white/80' : ''}"
-              style="left:${leftPct}%; width:${widthPct}%;">
-              <span class="text-[11px] font-bold text-white truncate">${escapeHTML(event.name)}</span>
-              <span class="text-[10px] font-semibold text-white/85 shrink-0">${formatDuration(sess.duration)}</span>
+            <button type="button" data-session-id="${escapeHTML(sess.id)}" data-event-id="${escapeHTML(event.id)}" data-pinned-me="${isPinnedByMe ? 'true' : 'false'}"
+              class="absolute top-1.5 bottom-1.5 rounded-lg border text-left px-2 flex items-center justify-between gap-1 overflow-hidden shadow transition z-0 ${style.bar} ${isPinnedByMe ? 'ring-2 ring-white/80' : ''} ${event.canceledInImport ? 'opacity-65 line-through' : ''}"
+              style="left:${leftCss}; width:${widthCss};">
+              <span class="text-[11px] font-bold text-white truncate">${startsBeforeGrid ? '← ' : ''}${escapeHTML(event.name)}</span>
+              <span class="text-[10px] font-semibold text-white/85 shrink-0">${formatDuration(sess.duration)}${overflowTag}</span>
             </button>
           `;
         }).join('');
@@ -2166,9 +2563,10 @@
         return `
           <div class="group flex min-h-[52px] hover:bg-obsidian-850/60 transition">
             <div class="w-36 sm:w-56 shrink-0 sticky left-0 z-20 bg-obsidian-900 group-hover:bg-obsidian-850 px-2.5 sm:px-3 py-2 border-r border-slate-800 flex flex-col justify-center gap-1 cursor-pointer transition" data-open-event="${escapeHTML(event.id)}">
-              <div class="text-xs font-bold text-slate-100 truncate" title="${escapeHTML(event.name)}">${escapeHTML(event.name)}</div>
+              <div class="text-xs font-bold text-slate-100 truncate ${event.canceledInImport ? 'line-through text-slate-400' : ''}" title="${escapeHTML(event.name)}">${escapeHTML(event.name)}</div>
               <div class="flex flex-wrap items-center gap-1">
                 <span class="px-1.5 py-0.2 rounded text-[9px] font-extrabold uppercase tracking-wide ${style.tag}">${escapeHTML(event.type)}</span>
+                ${event.canceledInImport ? `<span class="px-1 py-0.2 rounded text-[9px] font-bold bg-rose-500/20 text-rose-300 border border-rose-500/40">Unlisted</span>` : ''}
                 ${badges ? `<span class="w-px h-3 bg-slate-700 mx-0.5" aria-hidden="true"></span>${badges}` : ''}
               </div>
             </div>
@@ -2223,18 +2621,20 @@
     }
 
     function highlightConflicts(sessionId) {
-      const hovered = ALL_SESSIONS.find(s => s.id === sessionId);
+      const hovered = SESSION_BY_ID.get(sessionId);
       if (!hovered) return;
       document.querySelectorAll('#timelineBody [data-session-id]').forEach(el => {
         const otherId = el.dataset.sessionId;
         if (otherId === sessionId) {
+          el.classList.remove('ring-white/80');
           el.classList.add('ring-2', 'ring-white', 'z-[15]');
           return;
         }
-        const other = ALL_SESSIONS.find(s => s.id === otherId);
+        const other = SESSION_BY_ID.get(otherId);
         if (!other || other.day !== hovered.day) return;
         const overlap = getOverlapMinutes(hovered, other);
         if (overlap > 0) {
+          el.classList.remove('ring-white/80');
           if (isFlexibleDemoOverlap(hovered, other)) {
             el.classList.add('ring-2', 'ring-teal-300', 'ring-dashed', 'z-10');
           } else {
@@ -2248,24 +2648,35 @@
 
     function clearConflictHighlights() {
       document.querySelectorAll('#timelineBody [data-session-id]').forEach(el => {
-        el.classList.remove('ring-2', 'ring-white', 'ring-amber-400', 'ring-teal-300', 'ring-dashed', 'z-10', 'z-[15]', 'opacity-35');
+        el.classList.remove('ring-2', 'ring-white', 'ring-white/80', 'ring-amber-400', 'ring-teal-300', 'ring-dashed', 'z-10', 'z-[15]', 'opacity-35');
+        if (el.dataset.pinnedMe === 'true') {
+          el.classList.add('ring-2', 'ring-white/80');
+        }
       });
     }
 
     function showTooltip(e, sessionId) {
       if (!canUseMouseHover()) return;
-      const hovered = ALL_SESSIONS.find(s => s.id === sessionId);
+      const hovered = SESSION_BY_ID.get(sessionId);
       if (!hovered) return;
       const isFree = parseCostNumber(hovered.cost) === 0;
       const pinned = getPinnedUsersForSession(sessionId);
+      const hasTickets = Number.isFinite(Number(hovered.maxTickets)) && Number(hovered.maxTickets) > 0;
+      const soldCount = Number(hovered.soldCount || 0);
+      const maxTickets = Number(hovered.maxTickets || 0);
+      const waitCount = Number(hovered.waitCount || 0);
+      const isSoldOut = hasTickets && soldCount >= maxTickets;
       const tip = document.getElementById('slotTooltip');
       tip.innerHTML = `
-        <div class="font-extrabold text-white text-xs leading-snug">${escapeHTML(hovered.eventName)}</div>
-        <div class="text-[11px] text-indigo-300 font-semibold">${escapeHTML(hovered.day)} • ${escapeHTML(hovered.rangeStr)}</div>
+        <div class="font-extrabold text-white text-xs leading-snug">${hovered.eventNumber ? `<span class="text-slate-400 font-mono mr-1">#${escapeHTML(hovered.eventNumber)}</span>` : ''}${escapeHTML(hovered.eventName)}</div>
+        <div class="text-[11px] text-indigo-300 font-semibold">${escapeHTML(hovered.day)} • ${escapeHTML(hovered.rangeStr)} (${formatDuration(hovered.duration)})</div>
         <div class="grid grid-cols-2 gap-1.5 py-2 border-y border-slate-800 text-[11px]">
           <div><span class="text-slate-400">Cost:</span> <strong class="${isFree ? 'text-emerald-400' : 'text-amber-300'}">${escapeHTML(isFree ? '$0 (Free)' : hovered.cost)}</strong></div>
           <div class="truncate"><span class="text-slate-400">Supplies:</span> <strong class="text-slate-200">${escapeHTML(hovered.supplies)}</strong></div>
           ${hovered.location ? `<div class="col-span-2 truncate"><span class="text-slate-400">Location:</span> <strong class="text-slate-200">${escapeHTML(hovered.location)}</strong></div>` : ''}
+          ${hovered.system ? `<div class="col-span-2 truncate"><span class="text-slate-400">System:</span> <strong class="text-slate-200">${escapeHTML(hovered.system)}</strong></div>` : ''}
+          ${hovered.hostNames ? `<div class="col-span-2 truncate"><span class="text-slate-400">Host:</span> <strong class="text-slate-200">${escapeHTML(hovered.hostNames)}</strong></div>` : ''}
+          ${hasTickets ? `<div class="col-span-2"><span class="text-slate-400">Tickets:</span> <strong class="${isSoldOut ? 'text-rose-300' : 'text-emerald-400'}">${soldCount}/${maxTickets} sold${waitCount > 0 ? ` • ${waitCount} wait` : ''}</strong></div>` : ''}
           ${hovered.ticketStatus ? `<div class="col-span-2"><span class="text-slate-400">Ticket:</span> <strong class="${hovered.ticketStatus === 'Registered' ? 'text-emerald-400' : hovered.ticketStatus === 'Waitlisted' ? 'text-amber-300' : 'text-slate-300'}">${escapeHTML(hovered.ticketStatus)}</strong></div>` : ''}
         </div>
         ${hovered.notes ? `<div class="py-1 border-b border-slate-800 text-[10px] text-slate-300 italic">${escapeHTML(hovered.notes)}</div>` : ''}
@@ -2355,7 +2766,7 @@
             <ul class="list-disc pl-4 space-y-1.5 text-slate-300">
               <li>Click <strong class="text-slate-100">Sign in</strong> in the top bar and sign in with your invited <strong class="text-slate-100">Google account</strong>.</li>
               <li>Access is <strong class="text-slate-100">invite-only</strong>. If you can't sign in, ask an admin to add your email.</li>
-              <li><strong class="text-slate-100">Joining a convention:</strong> Signing in does not automatically add you to a convention. Click <strong class="text-slate-100">+ Join Con</strong> to add yourself as attending (and <strong class="text-slate-100">Leave Con</strong> to remove yourself and your pins from that convention only).</li>
+              <li><strong class="text-slate-100">Joining a convention:</strong> Signing in does not automatically add you to a convention. Click <strong class="text-slate-100">+ Join Con</strong> to add yourself as attending (and <strong class="text-slate-100">Leave Con</strong> to remove yourself and clear your pins and interests from that convention only — with a confirmation warning if you have any pinned or interested events).</li>
               <li><strong class="text-slate-100">Live Cloud Sync:</strong> Changes sync automatically in real time. Look for the green <strong class="text-emerald-400">Live Cloud Sync</strong> dot under the title.</li>
             </ul>
           `
@@ -2377,9 +2788,10 @@
           body: `
             <ul class="list-disc pl-4 space-y-1.5 text-slate-300">
               <li><strong class="text-slate-100">Day tabs</strong> switch which day is shown.</li>
-              <li><strong class="text-slate-100">Search box:</strong> Filters by event name, type, location, or shared notes.</li>
+              <li><strong class="text-slate-100">Search box:</strong> Filters by event name, type, system, host, location, description, event #, or shared notes.</li>
+              <li><strong class="text-slate-100">★ Interested / Pinned toggle:</strong> Quickly collapses large convention schedules down to only events someone in your group has marked interest in or pinned.</li>
               <li><strong class="text-slate-100">All Interests dropdown:</strong> Filter to events a specific person (or everyone) is interested in.</li>
-              <li><strong class="text-slate-100">Event type pills:</strong> Click <strong class="text-slate-100">RPG</strong>, <strong class="text-slate-100">Class</strong>, <strong class="text-slate-100">Demo</strong>, or <strong class="text-slate-100">Game</strong> (or any custom type), or <strong class="text-slate-100">All Types</strong> to reset.</li>
+              <li><strong class="text-slate-100">Event type pills:</strong> Click <strong class="text-slate-100">RPG</strong>, <strong class="text-slate-100">Class</strong>, <strong class="text-slate-100">Demo</strong>, <strong class="text-slate-100">Game</strong>, or <strong class="text-slate-100">Event</strong> (or any custom type), or <strong class="text-slate-100">All Types</strong> to reset.</li>
               <li><strong class="text-slate-100">Sticky headers:</strong> The time header (day &amp; hours) freezes at the top when scrolling down, and the event name column stays pinned on the left when swiping across hours.</li>
               <li><strong class="text-slate-100">Desktop hover:</strong> Hovering over an event bar shows a quick preview tooltip and highlights overlapping events.</li>
             </ul>
@@ -2475,7 +2887,7 @@
             <div class="space-y-2.5 text-slate-300">
               <ul class="list-disc pl-4 space-y-1.5">
                 <li><strong class="text-slate-100">Users (Manage Users):</strong> Invite Google accounts, link member slots, toggle <strong class="text-slate-100">Attending</strong> per convention, grant/revoke <strong class="text-slate-100">Admin</strong> roles, pre-set <strong class="text-slate-100">Default Con</strong>, and pick user <strong class="text-slate-100">Color</strong> swatches.</li>
-                <li><strong class="text-slate-100">Import CSV:</strong> Visible only to admins for bulk-adding events to the active convention.</li>
+                <li><strong class="text-slate-100">Import CSV (Tabletop Events):</strong> Visible only to admins. Upload any Tabletop Events schedule export to auto-detect convention dates/hours, map CSV event types to RPG/Class/Demo/Game/Event, apply multi-select pre-import filters, create a new convention or safely re-import/update an existing one while preserving all group interests, notes, and pins.</li>
                 <li><strong class="text-slate-100">Full edit/delete access:</strong> Admins can edit any user's profile, color, interests, and itinerary, and delete any event or convention (with warnings when interests/pins exist).</li>
                 <li><strong class="text-slate-100">Owner safeguards:</strong> The primary owner (<code class="px-1 rounded bg-slate-800 text-purple-300">scott</code>) and your own signed-in email cannot have Admin revoked by accident.</li>
               </ul>
@@ -2865,7 +3277,12 @@
     }
 
     async function togglePin(sessionId) {
-      if (!canEditItinerary(activeUser)) return;
+      if (!canEditItinerary(activeUser)) {
+        if (currentAuthUser && !isAttendingConvention(activeUser)) {
+          showToast('Join this convention (+ Join Con) before pinning events.', 'warn');
+        }
+        return;
+      }
       const list = [...(groupPins[activeUser] || [])];
       const idx = list.indexOf(sessionId);
       if (idx >= 0) list.splice(idx, 1);
@@ -2902,8 +3319,19 @@
       const style = getTypeStyle(event.type);
       const myPins = groupPins[activeUser] || [];
       const editablePin = canEditItinerary(activeUser);
+      const pinDisabledTitle = !currentAuthUser
+        ? 'Sign in to pin events'
+        : !isAttendingConvention(activeUser)
+          ? 'Join this convention (+ Join Con) to pin events'
+          : 'You can only edit your own itinerary';
 
-      document.getElementById('drawerTypeBadge').innerHTML = `<span class="px-2 py-0.5 rounded-full border text-[10px] font-bold ${style.badge}">${escapeHTML(event.type)}${event.type === 'Demo' ? ' • Drop-in (30–60m)' : ''}</span>`;
+      document.getElementById('drawerTypeBadge').innerHTML = `
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="px-2 py-0.5 rounded-full border text-[10px] font-bold ${style.badge}">${escapeHTML(event.type)}${event.type === 'Demo' ? ' • Drop-in (30–60m)' : ''}</span>
+          ${event.eventNumber ? `<span class="px-2 py-0.5 rounded-full bg-slate-800 border border-slate-700 text-slate-300 text-[10px] font-mono font-bold">#${escapeHTML(event.eventNumber)}</span>` : ''}
+          ${event.canceledInImport ? `<span class="px-2 py-0.5 rounded-full bg-rose-500/20 border border-rose-500/40 text-rose-300 text-[10px] font-bold">Unlisted in Latest CSV</span>` : ''}
+        </div>
+      `;
       document.getElementById('drawerTitle').textContent = event.name;
 
       const uniqueLinks = [...new Set((event.links || []).filter(Boolean))];
@@ -2917,18 +3345,38 @@
         const hardCount = overlaps.filter(s => !isFlexibleDemoOverlap(sess, s)).length;
         const flexCount = overlaps.length - hardCount;
 
+        // Prioritize overlapping sessions that have group pins or interests so large 700+ event cons stay scannable
+        const prioritizedOverlaps = [...overlaps].sort((a, b) => {
+          const aEv = EVENTS.find(ev => String(ev.id) === String(a.eventId));
+          const bEv = EVENTS.find(ev => String(ev.id) === String(b.eventId));
+          const aScore = (getPinnedUsersForSession(a.id).length > 0 ? 2 : 0) + (eventHasAnyInterestOrPin(aEv) ? 1 : 0);
+          const bScore = (getPinnedUsersForSession(b.id).length > 0 ? 2 : 0) + (eventHasAnyInterestOrPin(bEv) ? 1 : 0);
+          return bScore - aScore || a.startMin - b.startMin || a.eventName.localeCompare(b.eventName);
+        });
+        const OVERLAP_LIMIT = 8;
+        const renderOverlapLine = (o) => {
+          const oEv = EVENTS.find(ev => String(ev.id) === String(o.eventId));
+          const hasFocus = getPinnedUsersForSession(o.id).length > 0 || eventHasAnyInterestOrPin(oEv);
+          return `<div class="text-[10px] ${isFlexibleDemoOverlap(sess, o) ? 'text-teal-300' : 'text-amber-300'} ${hasFocus ? 'font-bold' : ''}">${hasFocus ? '★ ' : '• '}${escapeHTML(o.eventName)} (${escapeHTML(o.rangeStr)})</div>`;
+        };
+        const visibleOverlapsHTML = prioritizedOverlaps.slice(0, OVERLAP_LIMIT).map(renderOverlapLine).join('');
+        const extraOverlaps = prioritizedOverlaps.slice(OVERLAP_LIMIT);
+        const extraOverlapsHTML = extraOverlaps.length
+          ? `<details class="pt-1"><summary class="cursor-pointer text-[10px] text-slate-400 hover:text-slate-200 font-semibold select-none">Show ${extraOverlaps.length} more overlapping event${extraOverlaps.length === 1 ? '' : 's'}...</summary><div class="pt-1 space-y-0.5">${extraOverlaps.map(renderOverlapLine).join('')}</div></details>`
+          : '';
+
         return `
           <div data-focus-slot="${escapeHTML(sess.id)}" class="p-3.5 rounded-xl bg-obsidian-950 border cursor-pointer transition ${isHighlighted ? 'border-amber-400/80 ring-1 ring-amber-400/40' : pinned ? 'border-indigo-500/70' : 'border-slate-800 hover:border-slate-600'} space-y-2">
             <div class="flex items-start justify-between gap-2">
               <div>
-                <div class="font-bold text-slate-100">${escapeHTML(sess.day)} • ${escapeHTML(sess.rangeStr)}</div>
+                <div class="font-bold text-slate-100">${escapeHTML(sess.day)} • ${escapeHTML(sess.rangeStr)}${sess.endMin > 24 * 60 ? ' <span class="text-amber-300 text-[10px]">(+1d)</span>' : ''}</div>
                 <div class="text-[11px] text-slate-400">
                   ${formatDuration(sess.duration)} •
                   <span class="${hardCount ? 'text-amber-300' : 'text-emerald-400'}">${hardCount} hard conflict${hardCount === 1 ? '' : 's'}</span>
                   ${flexCount ? ` • <span class="text-teal-300">${flexCount} flex demo</span>` : ''}
                 </div>
               </div>
-              <button type="button" data-pin-session="${escapeHTML(sess.id)}" ${editablePin ? '' : 'disabled title="You can only edit your own itinerary"'} class="px-3 py-1.5 rounded-lg text-[11px] font-bold transition ${pinned ? 'bg-indigo-600 text-white hover:bg-indigo-500' : 'bg-slate-800 text-slate-200 hover:bg-slate-700'} ${editablePin ? '' : 'opacity-40 cursor-not-allowed'}">
+              <button type="button" data-pin-session="${escapeHTML(sess.id)}" ${editablePin ? '' : `disabled title="${escapeHTML(pinDisabledTitle)}"`} class="px-3 py-1.5 rounded-lg text-[11px] font-bold transition ${pinned ? 'bg-indigo-600 text-white hover:bg-indigo-500' : 'bg-slate-800 text-slate-200 hover:bg-slate-700'} ${editablePin ? '' : 'opacity-40 cursor-not-allowed'}">
                 ${pinned ? 'Pinned ✓' : '+ Pin'}
               </button>
             </div>
@@ -2938,8 +3386,8 @@
               </button>
             </div>
             ${others.length ? `<div class="flex flex-wrap items-center gap-1.5 text-[10px]"><span class="text-slate-400">Also pinned by:</span>${others.map(u => `<span class="px-1.5 py-0.5 rounded border font-bold ${getMemberMeta(u).pill}">${escapeHTML(getMemberMeta(u).label)}</span>`).join('')}</div>` : ''}
-            ${overlaps.length ? `<div class="pt-1 border-t border-slate-800/70 space-y-0.5">${overlaps.map(o => `<div class="text-[10px] ${isFlexibleDemoOverlap(sess, o) ? 'text-teal-300' : 'text-amber-300'}">• ${escapeHTML(o.eventName)} (${escapeHTML(o.rangeStr)})</div>`).join('')}</div>` : ''}
-            ${sess.link ? `<a href="${escapeHTML(sess.link)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-[11px] text-indigo-400 hover:text-indigo-300 font-semibold">Open slot listing ↗</a>` : ''}
+            ${overlaps.length ? `<div class="pt-1 border-t border-slate-800/70 space-y-0.5">${visibleOverlapsHTML}${extraOverlapsHTML}</div>` : ''}
+            ${sess.link ? `<a href="${escapeHTML(sess.link)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-[11px] text-indigo-400 hover:text-indigo-300 font-semibold">Open Tabletop Events listing ↗</a>` : ''}
           </div>
         `;
       }).join('');
@@ -2974,28 +3422,66 @@
           ? 'Delete this event'
           : `Cannot delete: ${deleteBlocker.reasons.join(', ')}`;
 
+      const hasTicketStats = event.maxTickets !== undefined && event.maxTickets !== null && Number(event.maxTickets) > 0;
+      const soldCnt = Number(event.soldCount || 0);
+      const maxTix = Number(event.maxTickets || 0);
+      const waitCnt = Number(event.waitCount || 0);
+      const isSoldOut = hasTicketStats && soldCnt >= maxTix;
+      const descText = String(event.description || '').trim();
+      const descLong = descText.length > 360;
+      const descHTML = descText
+        ? (descLong
+          ? `<div class="pt-2 border-t border-slate-800">
+              <div class="text-[10px] font-bold uppercase text-slate-500 mb-1">Description</div>
+              <div id="drawerDescShort" class="text-xs text-slate-200 whitespace-pre-wrap leading-relaxed">${escapeHTML(descText.slice(0, 360))}…</div>
+              <div id="drawerDescFull" class="hidden text-xs text-slate-200 whitespace-pre-wrap leading-relaxed">${escapeHTML(descText)}</div>
+              <button type="button" id="drawerDescToggleBtn" class="mt-1 text-[11px] font-bold text-indigo-400 hover:text-indigo-300">Show full description</button>
+            </div>`
+          : `<div class="pt-2 border-t border-slate-800"><div class="text-[10px] font-bold uppercase text-slate-500 mb-1">Description</div><div class="text-xs text-slate-200 whitespace-pre-wrap leading-relaxed">${escapeHTML(descText)}</div></div>`)
+        : '';
+
       document.getElementById('drawerContent').innerHTML = `
         <div class="p-4 rounded-xl bg-obsidian-950 border border-slate-800 space-y-3">
           <div class="flex items-center justify-end gap-2 pb-2 border-b border-slate-800">
             <button type="button" id="drawerEditEventBtn" ${currentAuthUser ? '' : 'disabled title="Sign in to edit events"'} class="px-2.5 py-1 rounded-lg bg-indigo-600/20 hover:bg-indigo-600/35 border border-indigo-500/40 text-indigo-300 text-[11px] font-bold transition ${currentAuthUser ? '' : 'opacity-40 cursor-not-allowed'}">Edit Event</button>
             <button type="button" id="drawerDeleteEventBtn" ${allowDelete ? '' : 'disabled'} title="${escapeHTML(deleteTitle)}" class="px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/30 border border-rose-500/30 text-rose-300 text-[11px] font-bold transition ${allowDelete ? '' : 'opacity-40 cursor-not-allowed'}">Delete</button>
           </div>
+          ${event.canceledInImport ? `<div class="text-[10px] text-rose-300 bg-rose-500/10 border border-rose-500/35 rounded-lg px-2.5 py-1.5 font-semibold">This event was missing from the latest CSV import (preserved because of group interests or pins).</div>` : ''}
           ${!allowDelete && currentAuthUser ? `<div class="text-[10px] text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-lg px-2.5 py-1.5">Cannot delete: ${escapeHTML(deleteBlocker.reasons.join(', '))}. Only admins can delete this event.</div>` : ''}
           <div class="grid grid-cols-2 gap-3">
             <div><div class="text-[10px] font-bold uppercase text-slate-500">Cost</div><div class="text-sm font-extrabold ${isFree ? 'text-emerald-400' : 'text-amber-300'}">${escapeHTML(isFree ? '$0 (Free)' : event.cost)}</div></div>
             <div><div class="text-[10px] font-bold uppercase text-slate-500">Supplies</div><div class="text-xs font-semibold text-slate-200">${escapeHTML(event.supplies || 'NA')}</div></div>
             <div><div class="text-[10px] font-bold uppercase text-slate-500">Location / Table</div><div class="text-xs font-semibold text-slate-200">${escapeHTML(event.location || 'TBD')}</div></div>
             <div><div class="text-[10px] font-bold uppercase text-slate-500">Ticket Status</div><div class="text-xs font-bold ${event.ticketStatus === 'Registered' ? 'text-emerald-400' : event.ticketStatus === 'Waitlisted' ? 'text-amber-300' : 'text-slate-300'}">${escapeHTML(event.ticketStatus || 'Not Purchased')}</div></div>
+            ${event.hostNames ? `<div><div class="text-[10px] font-bold uppercase text-slate-500">Host / GM</div><div class="text-xs font-semibold text-slate-200">${escapeHTML(event.hostNames)}</div></div>` : ''}
+            ${event.system ? `<div><div class="text-[10px] font-bold uppercase text-slate-500">System</div><div class="text-xs font-semibold text-slate-200">${escapeHTML(event.system)}</div></div>` : ''}
+            ${event.experience ? `<div class="col-span-2"><div class="text-[10px] font-bold uppercase text-slate-500">Experience</div><div class="text-xs font-semibold text-slate-200">${escapeHTML(event.experience)}</div></div>` : ''}
+            ${event.ageRange ? `<div><div class="text-[10px] font-bold uppercase text-slate-500">Age Range</div><div class="text-xs font-semibold text-slate-200">${escapeHTML(event.ageRange)}</div></div>` : ''}
+            ${hasTicketStats ? `<div><div class="text-[10px] font-bold uppercase text-slate-500">Tickets</div><div class="text-xs font-bold ${isSoldOut ? 'text-rose-300' : 'text-emerald-400'}">${soldCnt} / ${maxTix} sold${waitCnt > 0 ? ` • ${waitCnt} waitlist` : ''}</div></div>` : ''}
           </div>
+          ${descHTML}
           ${event.notes ? `<div class="pt-2 border-t border-slate-800"><div class="text-[10px] font-bold uppercase text-slate-500 mb-1">Shared Notes</div><div class="text-xs text-slate-200 whitespace-pre-wrap">${escapeHTML(event.notes)}</div></div>` : ''}
           <div class="pt-2 border-t border-slate-800 space-y-2"><div class="text-[10px] font-bold uppercase text-slate-500">Group Interest (One-Click)</div>${interestRowsHTML}</div>
-          ${uniqueLinks.length ? `<div class="pt-2 border-t border-slate-800 space-y-1"><div class="text-[10px] font-bold uppercase text-slate-500">Event Links (${uniqueLinks.length})</div>${uniqueLinks.map((url, idx) => `<a href="${escapeHTML(url)}" target="_blank" rel="noopener noreferrer" class="block truncate text-indigo-400 hover:text-indigo-300 font-medium">${uniqueLinks.length > 1 ? `Listing #${idx + 1}: ` : ''}${escapeHTML(url)} ↗</a>`).join('')}</div>` : ''}
+          ${(uniqueLinks.length || event.moreInfoUrl) ? `<div class="pt-2 border-t border-slate-800 space-y-1">
+            <div class="text-[10px] font-bold uppercase text-slate-500">Event Links</div>
+            ${uniqueLinks.map((url, idx) => `<a href="${escapeHTML(url)}" target="_blank" rel="noopener noreferrer" class="block truncate text-indigo-400 hover:text-indigo-300 font-medium">${uniqueLinks.length > 1 ? `Listing #${idx + 1}: ` : 'Tabletop Events: '}${escapeHTML(url)} ↗</a>`).join('')}
+            ${event.moreInfoUrl && !uniqueLinks.includes(event.moreInfoUrl) ? `<a href="${escapeHTML(event.moreInfoUrl)}" target="_blank" rel="noopener noreferrer" class="block truncate text-teal-400 hover:text-teal-300 font-medium">More Info: ${escapeHTML(event.moreInfoUrl)} ↗</a>` : ''}
+          </div>` : ''}
         </div>
         <div class="space-y-2.5">
           <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Available Time Slots (${event.totalSlots})</div>
           ${slotsHTML}
         </div>
       `;
+
+      document.getElementById('drawerDescToggleBtn')?.addEventListener('click', e => {
+        const shortEl = document.getElementById('drawerDescShort');
+        const fullEl = document.getElementById('drawerDescFull');
+        const expanded = !fullEl.classList.contains('hidden');
+        shortEl.classList.toggle('hidden', !expanded);
+        fullEl.classList.toggle('hidden', expanded);
+        e.target.textContent = expanded ? 'Show full description' : 'Show less';
+      });
 
       document.getElementById('drawerEditEventBtn')?.addEventListener('click', () => {
         if (!currentAuthUser) return;
@@ -3157,6 +3643,15 @@
       document.getElementById('newEventLocation').value = event.location || '';
       document.getElementById('newEventTicketStatus').value = event.ticketStatus || 'Not Purchased';
       document.getElementById('newEventNotes').value = event.notes || '';
+      document.getElementById('newEventDescription').value = event.description || '';
+      document.getElementById('newEventHostNames').value = event.hostNames || '';
+      document.getElementById('newEventSystem').value = event.system || '';
+      document.getElementById('newEventExperience').value = event.experience || '';
+      document.getElementById('newEventAgeRange').value = event.ageRange || '';
+      document.getElementById('newEventMoreInfoUrl').value = event.moreInfoUrl || '';
+      const hasExtraDetails = Boolean(event.description || event.hostNames || event.system || event.experience || event.ageRange || event.moreInfoUrl);
+      const extraDetailsEl = document.getElementById('additionalEventDetails');
+      if (extraDetailsEl) extraDetailsEl.open = hasExtraDetails;
       renderEventInterestInputs(event);
       document.getElementById('newEventLink').value = (event.links && event.links[0]) || '';
 
@@ -3373,6 +3868,9 @@
           renderConAttendeesList();
           renderActiveUserSelect();
           renderTimeline();
+          if (state.activeEventId) {
+            openEventDrawer(state.activeEventId, state.activeConflictSessionId);
+          }
         }
       );
     }
@@ -3721,6 +4219,7 @@
 
       document.getElementById('conventionSelect').addEventListener('change', e => {
         activeConventionId = e.target.value;
+        saveSessionConvention(activeConventionId, '');
         updateDefaultConButton();
         subscribeActiveConvention();
         rebuildScheduleData();
@@ -3744,8 +4243,30 @@
         const attending = isAttendingConvention(loggedInUserKey);
         try {
           if (attending) {
-            await deleteDoc(doc(db, 'conventions', activeConventionId, 'members', loggedInUserKey));
-            await deleteDoc(doc(db, 'conventions', activeConventionId, 'pins', loggedInUserKey));
+            const conName = getActiveConvention().name;
+            const { interestedEvents, pinnedSessions } = getMemberConImpactCounts(loggedInUserKey);
+            const doLeave = async () => {
+              try {
+                await removeMemberFromActiveConvention(loggedInUserKey);
+                showToast(`Left "${conName}".`, 'info');
+              } catch (err) {
+                console.warn('Leave convention error:', err);
+                showToast('Could not leave convention. Check Firestore rules.', 'warn');
+              }
+            };
+            if (interestedEvents > 0 || pinnedSessions > 0) {
+              const parts = [];
+              if (pinnedSessions > 0) parts.push(`${pinnedSessions} pinned session${pinnedSessions === 1 ? '' : 's'}`);
+              if (interestedEvents > 0) parts.push(`${interestedEvents} event${interestedEvents === 1 ? '' : 's'} marked as interested`);
+              openAdminConfirm(
+                `Leave ${conName}?`,
+                `Warning: You currently have ${parts.join(' and ')} in "${conName}". Leaving this convention will permanently clear your pinned itinerary and all of your event interests for this convention.`,
+                'Leave Convention',
+                doLeave
+              );
+            } else {
+              await doLeave();
+            }
           } else {
             const finalName = currentAuthDisplayName || (USER_META[loggedInUserKey]?.label) || (currentAuthUser.displayName || 'Guest').split(' ')[0];
             let savedPill = null;
@@ -3790,6 +4311,7 @@
       document.getElementById('authActionBtn').addEventListener('click', async () => {
         if (!auth) return;
         if (currentAuthUser) {
+          saveSessionConvention(null, '');
           await signOut(auth);
         } else {
           try { await signInWithPopup(auth, new GoogleAuthProvider()); } catch (err) { console.warn('Sign in error:', err); }
@@ -3838,6 +4360,11 @@
       });
 
       document.getElementById('searchInput').addEventListener('input', e => { state.search = e.target.value.trim(); renderTimeline(); });
+      document.getElementById('focusedOnlyToggleBtn')?.addEventListener('click', () => {
+        state.focusedOnly = !state.focusedOnly;
+        updateFocusedOnlyButton();
+        renderTimeline();
+      });
       document.getElementById('groupInterestFilter').addEventListener('change', e => { state.groupInterest = e.target.value; renderTimeline(); });
 
       document.getElementById('closeEventDrawerBtn').addEventListener('click', closeEventDrawer);
@@ -3894,6 +4421,8 @@
         document.getElementById('addEventModalTitle').textContent = 'Add New Event';
         document.getElementById('addEventForm').reset();
         document.getElementById('newEventCustomType').classList.add('hidden');
+        const extraDetailsEl = document.getElementById('additionalEventDetails');
+        if (extraDetailsEl) extraDetailsEl.open = false;
         renderEventInterestInputs(null);
         document.getElementById('eventSlotsContainer').innerHTML = '';
         addEventSlotRow(state.day);
@@ -3942,11 +4471,23 @@
           location: document.getElementById('newEventLocation').value.trim(),
           ticketStatus: document.getElementById('newEventTicketStatus').value || 'Not Purchased',
           notes: document.getElementById('newEventNotes').value.trim(),
+          description: document.getElementById('newEventDescription').value.trim(),
+          hostNames: document.getElementById('newEventHostNames').value.trim(),
+          system: document.getElementById('newEventSystem').value.trim(),
+          experience: document.getElementById('newEventExperience').value.trim(),
+          ageRange: document.getElementById('newEventAgeRange').value.trim(),
+          moreInfoUrl: document.getElementById('newEventMoreInfoUrl').value.trim(),
           links: linksOrdered.some(Boolean) ? linksOrdered : [],
           createdBy: existingEvent?.createdBy || (currentAuthUser?.uid || ''),
           createdByEmail: existingEvent?.createdByEmail || ((currentAuthUser?.email || '').toLowerCase()),
           createdByKey: existingEvent?.createdByKey || loggedInUserKey
         };
+        // Preserve Tabletop Events sync metadata when editing an imported event
+        if (existingEvent) {
+          ['eventNumber', 'tteSlug', 'maxTickets', 'soldCount', 'waitCount', 'startsRaw', 'startDateUtc', 'durationMinutes', 'room', 'space', 'dateCreated', 'dateUpdated', 'viewUri', 'canceledInImport', 'importedAt'].forEach(field => {
+            if (existingEvent[field] !== undefined) newEvt[field] = existingEvent[field];
+          });
+        }
         // Preserve existing interest fields for all members when editing (so non-admins never overwrite others)
         if (existingEvent) {
           Object.keys(existingEvent).forEach(k => {
@@ -4033,6 +4574,7 @@
         };
         conventions.push(con);
         activeConventionId = id;
+        saveSessionConvention(activeConventionId, '');
         if (db) {
           try { await setDoc(doc(db, 'conventions', id), con); } catch (err) { console.warn(err); }
         }
@@ -4094,11 +4636,15 @@
         const delId = activeConventionId;
         if (db) {
           try {
+            const ops = [];
             const evSnap = await getDocs(collection(db, 'conventions', delId, 'customEvents'));
-            for (const d of evSnap.docs) await deleteDoc(d.ref);
+            evSnap.docs.forEach(d => ops.push({ kind: 'delete', ref: d.ref }));
             const pinSnap = await getDocs(collection(db, 'conventions', delId, 'pins'));
-            for (const d of pinSnap.docs) await deleteDoc(d.ref);
-            await deleteDoc(doc(db, 'conventions', delId));
+            pinSnap.docs.forEach(d => ops.push({ kind: 'delete', ref: d.ref }));
+            const memSnap = await getDocs(collection(db, 'conventions', delId, 'members'));
+            memSnap.docs.forEach(d => ops.push({ kind: 'delete', ref: d.ref }));
+            ops.push({ kind: 'delete', ref: doc(db, 'conventions', delId) });
+            await commitFirestoreBatches(ops);
           } catch (err) { console.warn(err); }
         }
         conventions = conventions.filter(c => c.id !== delId);
@@ -4112,6 +4658,7 @@
         activeConventionId = (userDefaultConventionId && conventions.some(c => c.id === userDefaultConventionId))
           ? userDefaultConventionId
           : (conventions[0]?.id || DEFAULT_CAPTAINCON.id);
+        saveSessionConvention(activeConventionId, '');
         document.getElementById('deleteConModal').classList.add('hidden');
         renderConventionSelect();
         subscribeActiveConvention();
@@ -4121,58 +4668,1228 @@
         renderTimeline();
       });
 
-      // CSV Import Modal (Admin Only)
+      // =========================================================================
+      // Tabletop Events CSV Parser & Import Wizard (Admin Only)
+      // =========================================================================
+      const TTE_STANDARD_HEADERS = [
+        'Event Name', 'Event Number', 'Event Type', 'Host Names', 'Description',
+        'Price', 'Age Range', 'Max Tickets', 'Sold Count', 'Wait Count',
+        'Starts', 'Start Date (UTC)', 'Duration (minutes)', 'More Info',
+        'Room', 'Space', 'Date Created', 'Date Updated', 'View URI'
+      ];
+      const TTE_REQUIRED_HEADERS = [
+        'Event Name', 'Event Number', 'Event Type', 'Starts', 'Start Date (UTC)', 'Duration (minutes)'
+      ];
+      const WEEKDAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
+      function parseRFC4180CSV(text) {
+        const clean = String(text || '').replace(/^\uFEFF/, '');
+        const rows = [];
+        let row = [];
+        let field = '';
+        let inQuotes = false;
+        let i = 0;
+        const n = clean.length;
+
+        while (i < n) {
+          const ch = clean[i];
+          if (inQuotes) {
+            if (ch === '"') {
+              if (i + 1 < n && clean[i + 1] === '"') {
+                field += '"';
+                i += 2;
+              } else {
+                inQuotes = false;
+                i++;
+              }
+            } else {
+              field += ch;
+              i++;
+            }
+          } else {
+            if (ch === '"' && field.length === 0) {
+              inQuotes = true;
+              i++;
+            } else if (ch === ',') {
+              row.push(field);
+              field = '';
+              i++;
+            } else if (ch === '\r' || ch === '\n') {
+              row.push(field);
+              field = '';
+              if (row.some(c => c !== '')) rows.push(row);
+              row = [];
+              if (ch === '\r' && i + 1 < n && clean[i + 1] === '\n') i += 2;
+              else i++;
+            } else {
+              field += ch;
+              i++;
+            }
+          }
+        }
+        if (field.length > 0 || row.length > 0) {
+          row.push(field);
+          if (row.some(c => c !== '')) rows.push(row);
+        }
+        return rows;
+      }
+
+      function formatMinutesTo12(totalMins) {
+        const mod = ((Math.round(totalMins) % 1440) + 1440) % 1440;
+        let h = Math.floor(mod / 60);
+        const m = mod % 60;
+        const ampm = h >= 12 ? 'PM' : 'AM';
+        if (h === 0) h = 12;
+        else if (h > 12) h -= 12;
+        return `${h}:${String(m).padStart(2, '0')} ${ampm}`;
+      }
+
+      function parseTteDateTime(startsRaw, startDateUtc, durationRaw) {
+        const durNum = parseInt(String(durationRaw || '').trim(), 10);
+        const durationMinutes = Number.isFinite(durNum) && durNum > 0 ? durNum : 60;
+        const startsStr = String(startsRaw || '').trim();
+        const atMatch = startsStr.match(/^(.*?)\s+at\s+(.+)$/i);
+        let startMin = null;
+        if (atMatch) {
+          const timePart = atMatch[2].trim();
+          const tm = timePart.match(/^(\d{1,2}):(\d{2})\s*(AM|PM)?$/i);
+          if (tm) {
+            let h = parseInt(tm[1], 10);
+            const m = parseInt(tm[2], 10);
+            const ap = (tm[3] || '').toUpperCase();
+            if (ap === 'PM' && h < 12) h += 12;
+            if (ap === 'AM' && h === 12) h = 0;
+            startMin = h * 60 + m;
+          }
+        }
+
+        let localDateStr = '';
+        let day = '';
+        const utcStr = String(startDateUtc || '').trim();
+        const utcIso = utcStr ? (/[zZ]|[+-]\d{2}:?\d{2}$/.test(utcStr) ? utcStr : `${utcStr}Z`) : '';
+        const utcDate = utcIso ? new Date(utcIso) : null;
+
+        if (utcDate && !isNaN(utcDate.getTime())) {
+          const utcMin = utcDate.getUTCHours() * 60 + utcDate.getUTCMinutes();
+          if (startMin === null) startMin = utcMin;
+          let offsetMin = utcMin - startMin;
+          if (offsetMin < -720) offsetMin += 1440;
+          if (offsetMin > 720) offsetMin -= 1440;
+          const localDate = new Date(utcDate.getTime() - offsetMin * 60000);
+          const yyyy = localDate.getUTCFullYear();
+          const mm = String(localDate.getUTCMonth() + 1).padStart(2, '0');
+          const dd = String(localDate.getUTCDate()).padStart(2, '0');
+          localDateStr = `${yyyy}-${mm}-${dd}`;
+          day = WEEKDAY_NAMES[localDate.getUTCDay()];
+        } else {
+          if (startMin === null) startMin = 9 * 60;
+          const foundDay = WEEKDAY_NAMES.find(w => startsStr.toLowerCase().includes(w.toLowerCase()));
+          day = foundDay || DAYS[0] || 'Friday';
+        }
+
+        const endMin = startMin + durationMinutes;
+        const rangeStr = `${formatMinutesTo12(startMin)} - ${formatMinutesTo12(endMin)}`;
+        return {
+          localDateStr,
+          day,
+          startMin,
+          endMin,
+          durationMinutes,
+          rangeStr,
+          overnight: endMin > 24 * 60
+        };
+      }
+
+      function sanitizeMoreInfoUrl(raw) {
+        let s = String(raw || '').trim();
+        if (!s) return '';
+        if (/^https?:\/\/$/i.test(s)) return '';
+        s = s.replace(/^https?:\/\/(https?:\/\/)/i, '$1');
+        s = s.replace(/^https?:\/\/http\/\//i, 'http://');
+        s = s.replace(/^https?:\/\/https\/\//i, 'https://');
+        if (!/^https?:\/\//i.test(s)) s = 'https://' + s;
+        try {
+          const u = new URL(s);
+          if ((u.protocol === 'http:' || u.protocol === 'https:') && u.hostname && u.hostname.includes('.')) {
+            return u.href;
+          }
+        } catch (e) {}
+        return '';
+      }
+
+      function buildTteListingUrl(viewUri) {
+        const s = String(viewUri || '').trim();
+        if (!s) return '';
+        if (/^https?:\/\//i.test(s)) return s;
+        if (s.startsWith('/')) return `https://tabletop.events${s}`;
+        return '';
+      }
+
+      function extractTteSlug(viewUri) {
+        const m = String(viewUri || '').trim().match(/\/conventions\/([^/]+)/i);
+        return m ? m[1].toLowerCase() : '';
+      }
+
+      function prettyNameFromSlug(slug) {
+        if (!slug) return 'Imported Convention';
+        return slug
+          .split('-')
+          .filter(Boolean)
+          .map(part => {
+            if (/^\d+$/.test(part)) return part;
+            if (/con$/i.test(part) && part.length > 3) {
+              const stem = part.slice(0, -3);
+              return stem.charAt(0).toUpperCase() + stem.slice(1) + 'Con';
+            }
+            return part.charAt(0).toUpperCase() + part.slice(1);
+          })
+          .join(' ');
+      }
+
+      function normalizeTtePrice(raw) {
+        const n = parseFloat(String(raw || '0').replace(/[^0-9.]/g, ''));
+        if (!Number.isFinite(n) || n <= 0) return '$0';
+        return Number.isInteger(n) ? `$${n}` : `$${n.toFixed(2)}`;
+      }
+
+      function combineRoomAndSpace(room, space) {
+        const r = String(room || '').trim();
+        const s = String(space || '').trim();
+        if (r && s) return `${r} — ${s}`;
+        return r || s || '';
+      }
+
+      function suggestAppEventType(rawType) {
+        const t = String(rawType || '').toLowerCase();
+        if (/\btournament\w*\b/.test(t)) return 'Event';
+        if (/\bdemo\b|learn\s*(and|&)\s*play/.test(t)) return 'Demo';
+        if (/\b(class|classes|seminar|seminars|workshop|workshops|paint|hobby|clinic)\b/.test(t)) return 'Class';
+        if (/\b(rpg|role[\s-]*playing|larp|d&d|pathfinder|ttrpg)\b/.test(t)) return 'RPG';
+        if (/\b(panel|panels|show|shows|podcast|podcasts|ceremon\w*|performances?|special\s*events?|activity|activities|flea\s*market|auctions?|contests?|karaoke|trivia|social|mixer|party|concerts?|charity|swap)\b/.test(t)) return 'Event';
+        return 'Game';
+      }
+
+      function parseTabletopEventsCsv(rawText, fileName = '') {
+        const matrix = parseRFC4180CSV(rawText);
+        if (matrix.length < 2) {
+          return { error: 'CSV file must contain a header row and at least one event row.' };
+        }
+        const header = matrix[0].map(h => String(h || '').trim());
+        // Match standard columns by FIRST occurrence so duplicate custom headers (e.g. second "Event Type") never overwrite standard cols
+        const stdIdx = {};
+        header.forEach((h, idx) => {
+          const lower = h.toLowerCase();
+          TTE_STANDARD_HEADERS.forEach(stdName => {
+            if (lower === stdName.toLowerCase() && stdIdx[stdName] === undefined) {
+              stdIdx[stdName] = idx;
+            }
+          });
+        });
+
+        const missingReq = TTE_REQUIRED_HEADERS.filter(h => stdIdx[h] === undefined);
+        if (missingReq.length) {
+          return {
+            error: `This does not look like a Tabletop Events schedule CSV. Missing required column(s): ${missingReq.join(', ')}.`
+          };
+        }
+
+        const stdIndexSet = new Set(Object.values(stdIdx));
+        let systemIdx = -1;
+        let experienceIdx = -1;
+        let playerNeedsIdx = -1;
+        let ignoredCustomCols = 0;
+
+        header.forEach((h, idx) => {
+          if (stdIndexSet.has(idx)) return;
+          const lower = h.toLowerCase();
+          if (systemIdx === -1 && (lower === 'game system' || lower === 'game system/rules' || lower === 'system' || lower === 'rule system' || lower === 'rules system')) {
+            systemIdx = idx;
+          } else if (experienceIdx === -1 && (lower === 'player experience' || lower === 'experience' || lower === 'experience level')) {
+            experienceIdx = idx;
+          } else if (playerNeedsIdx === -1 && (lower === 'player needs' || lower === 'supplies')) {
+            playerNeedsIdx = idx;
+          } else if (h) {
+            ignoredCustomCols++;
+          }
+        });
+
+        const getCell = (row, idx) => (idx !== undefined && idx >= 0 && idx < row.length) ? String(row[idx] || '').trim() : '';
+        const getInt = (row, idx) => {
+          const n = parseInt(getCell(row, idx), 10);
+          return Number.isFinite(n) ? n : 0;
+        };
+
+        const rows = [];
+        let skipped = 0;
+        const slugCounts = {};
+        const dateSet = new Set();
+        const rawTypeCounts = {};
+        let minStartMin = 24 * 60;
+        let maxEndMin = 0;
+
+        for (let r = 1; r < matrix.length; r++) {
+          const rawRow = matrix[r];
+          const name = getCell(rawRow, stdIdx['Event Name']);
+          const eventNumber = getCell(rawRow, stdIdx['Event Number']);
+          if (!name || !eventNumber) {
+            skipped++;
+            continue;
+          }
+          const rawType = getCell(rawRow, stdIdx['Event Type']) || 'Game';
+          const hostNames = getCell(rawRow, stdIdx['Host Names']);
+          const description = getCell(rawRow, stdIdx['Description']);
+          const priceRaw = getCell(rawRow, stdIdx['Price']);
+          const cost = normalizeTtePrice(priceRaw);
+          const ageRange = getCell(rawRow, stdIdx['Age Range']);
+          const maxTickets = getInt(rawRow, stdIdx['Max Tickets']);
+          const soldCount = getInt(rawRow, stdIdx['Sold Count']);
+          const waitCount = getInt(rawRow, stdIdx['Wait Count']);
+          const startsRaw = getCell(rawRow, stdIdx['Starts']);
+          const startDateUtc = getCell(rawRow, stdIdx['Start Date (UTC)']);
+          const durationRaw = getCell(rawRow, stdIdx['Duration (minutes)']);
+          const moreInfoUrl = sanitizeMoreInfoUrl(getCell(rawRow, stdIdx['More Info']));
+          const room = getCell(rawRow, stdIdx['Room']);
+          const space = getCell(rawRow, stdIdx['Space']);
+          const location = combineRoomAndSpace(room, space);
+          const dateCreated = getCell(rawRow, stdIdx['Date Created']);
+          const dateUpdated = getCell(rawRow, stdIdx['Date Updated']);
+          const viewUri = getCell(rawRow, stdIdx['View URI']);
+          const listingUrl = buildTteListingUrl(viewUri);
+          const tteSlug = extractTteSlug(viewUri);
+          if (tteSlug) slugCounts[tteSlug] = (slugCounts[tteSlug] || 0) + 1;
+
+          const system = getCell(rawRow, systemIdx);
+          const experience = getCell(rawRow, experienceIdx);
+          const supplies = getCell(rawRow, playerNeedsIdx) || 'NA';
+
+          const dt = parseTteDateTime(startsRaw, startDateUtc, durationRaw);
+          if (dt.localDateStr) dateSet.add(dt.localDateStr);
+          if (dt.startMin < minStartMin) minStartMin = dt.startMin;
+          const cappedEnd = Math.min(24 * 60, dt.endMin);
+          if (cappedEnd > maxEndMin) maxEndMin = cappedEnd;
+
+          rawTypeCounts[rawType] = (rawTypeCounts[rawType] || 0) + 1;
+
+          rows.push({
+            id: `tte-${eventNumber}`,
+            eventNumber,
+            tteSlug,
+            name,
+            rawType,
+            hostNames,
+            description,
+            cost,
+            supplies,
+            ageRange,
+            maxTickets,
+            soldCount,
+            waitCount,
+            startsRaw,
+            startDateUtc,
+            durationMinutes: dt.durationMinutes,
+            localDateStr: dt.localDateStr,
+            day: dt.day,
+            startMin: dt.startMin,
+            endMin: dt.endMin,
+            rangeStr: dt.rangeStr,
+            overnight: dt.overnight,
+            moreInfoUrl,
+            room,
+            space,
+            location,
+            dateCreated,
+            dateUpdated,
+            viewUri,
+            listingUrl,
+            system,
+            experience
+          });
+        }
+
+        if (!rows.length) {
+          return { error: 'No valid Tabletop Events rows were found in the CSV.' };
+        }
+
+        const primarySlug = Object.entries(slugCounts).sort((a, b) => b[1] - a[1])[0]?.[0] || '';
+        const sortedDates = [...dateSet].sort();
+        const startDate = sortedDates[0] || '';
+        const endDate = sortedDates[sortedDates.length - 1] || '';
+        const days = (startDate && endDate)
+          ? getDaysFromDates(startDate, endDate)
+          : [...new Set(rows.map(r => r.day))];
+        const detectedStartHour = Math.max(0, Math.min(23, Math.floor(minStartMin / 60)));
+        const detectedEndHour = Math.max(detectedStartHour + 1, Math.min(24, Math.ceil(maxEndMin / 60)));
+
+        const detectedCustomCols = [];
+        if (systemIdx >= 0) detectedCustomCols.push(`System (${header[systemIdx]})`);
+        if (experienceIdx >= 0) detectedCustomCols.push(`Experience (${header[experienceIdx]})`);
+        if (playerNeedsIdx >= 0) detectedCustomCols.push(`Supplies (${header[playerNeedsIdx]})`);
+
+        return {
+          fileName,
+          rows,
+          skipped,
+          primarySlug,
+          suggestedConName: prettyNameFromSlug(primarySlug || fileName.replace(/-schedule\.csv$/i, '').replace(/\.csv$/i, '')),
+          startDate,
+          endDate,
+          days,
+          detectedStartHour,
+          detectedEndHour,
+          rawTypeCounts,
+          detectedCustomCols,
+          ignoredCustomCols
+        };
+      }
+
+      const csvWizard = {
+        parsed: null,
+        destMode: 'active', // 'active' | 'new'
+        typeMap: {},
+        filterMappedTypes: new Set(CORE_EVENT_TYPES),
+        filterRawTypes: new Set(),
+        filterDays: new Set(),
+        search: '',
+        selectedIds: new Set(),
+        showAllRows: false,
+        isImporting: false
+      };
+
+      function getExistingEventForCsvRow(row) {
+        if (csvWizard.destMode !== 'active') return null;
+        return customEvents.find(ev =>
+          String(ev.id) === String(row.id) ||
+          (ev.eventNumber !== undefined && ev.eventNumber !== null && String(ev.eventNumber) === String(row.eventNumber))
+        ) || null;
+      }
+
+      function getCsvRowMappedType(row) {
+        return csvWizard.typeMap[row.rawType] || suggestAppEventType(row.rawType);
+      }
+
+      function isCsvRowDifferentFromExisting(row, existing) {
+        if (!existing) return true;
+        const mappedType = getCsvRowMappedType(row);
+        const expectedSlots = JSON.stringify({ [row.day]: [row.rangeStr] });
+        const existingSlots = JSON.stringify(existing.slots || {});
+        const expectedLinks = JSON.stringify(row.listingUrl ? [row.listingUrl] : []);
+        const existingLinks = JSON.stringify(existing.links || []);
+        return (
+          String(existing.name || '') !== row.name ||
+          String(existing.type || '') !== mappedType ||
+          existingSlots !== expectedSlots ||
+          String(existing.cost || '$0') !== row.cost ||
+          String(existing.supplies || 'NA') !== row.supplies ||
+          String(existing.location || '') !== row.location ||
+          String(existing.hostNames || '') !== row.hostNames ||
+          String(existing.description || '') !== row.description ||
+          String(existing.ageRange || '') !== row.ageRange ||
+          Number(existing.maxTickets ?? -1) !== row.maxTickets ||
+          Number(existing.soldCount ?? -1) !== row.soldCount ||
+          Number(existing.waitCount ?? -1) !== row.waitCount ||
+          String(existing.startsRaw || '') !== row.startsRaw ||
+          String(existing.startDateUtc || '') !== row.startDateUtc ||
+          Number(existing.durationMinutes ?? -1) !== row.durationMinutes ||
+          String(existing.moreInfoUrl || '') !== row.moreInfoUrl ||
+          String(existing.room || '') !== row.room ||
+          String(existing.space || '') !== row.space ||
+          String(existing.dateUpdated || '') !== row.dateUpdated ||
+          String(existing.viewUri || '') !== row.viewUri ||
+          String(existing.system || '') !== row.system ||
+          String(existing.experience || '') !== row.experience ||
+          existingLinks !== expectedLinks ||
+          Boolean(existing.canceledInImport)
+        );
+      }
+
+      function getCsvRowStatus(row) {
+        if (csvWizard.destMode !== 'active') return 'new';
+        const existing = getExistingEventForCsvRow(row);
+        if (!existing) return 'new';
+        return isCsvRowDifferentFromExisting(row, existing) ? 'update' : 'same';
+      }
+
+      function buildEventDocFromCsvRow(row, existing = null) {
+        const mappedType = getCsvRowMappedType(row);
+        const docData = {
+          id: existing ? String(existing.id) : row.id,
+          name: row.name,
+          type: mappedType,
+          slots: { [row.day]: [row.rangeStr] },
+          cost: row.cost,
+          supplies: row.supplies || 'NA',
+          location: row.location,
+          ticketStatus: existing?.ticketStatus || 'Not Purchased',
+          notes: existing?.notes || '',
+          links: row.listingUrl ? [row.listingUrl] : [],
+          eventNumber: row.eventNumber,
+          tteSlug: row.tteSlug,
+          hostNames: row.hostNames,
+          description: row.description,
+          ageRange: row.ageRange,
+          maxTickets: row.maxTickets,
+          soldCount: row.soldCount,
+          waitCount: row.waitCount,
+          startsRaw: row.startsRaw,
+          startDateUtc: row.startDateUtc,
+          durationMinutes: row.durationMinutes,
+          moreInfoUrl: row.moreInfoUrl,
+          room: row.room,
+          space: row.space,
+          dateCreated: row.dateCreated,
+          dateUpdated: row.dateUpdated,
+          viewUri: row.viewUri,
+          system: row.system,
+          experience: row.experience,
+          canceledInImport: false,
+          importedAt: new Date().toISOString(),
+          createdBy: existing?.createdBy || (currentAuthUser?.uid || ''),
+          createdByEmail: existing?.createdByEmail || ((currentAuthUser?.email || '').toLowerCase()),
+          createdByKey: existing?.createdByKey || loggedInUserKey
+        };
+        // Preserve all existing member interest ratings
+        if (existing) {
+          Object.keys(existing).forEach(k => {
+            if (!NON_MEMBER_EVENT_FIELDS.has(k)) {
+              docData[k] = existing[k];
+            }
+          });
+        } else {
+          USERS.forEach(u => { docData[u] = ''; });
+        }
+        return docData;
+      }
+
+      function getCsvMatchingRows() {
+        if (!csvWizard.parsed) return [];
+        const q = csvWizard.search.trim().toLowerCase();
+        return csvWizard.parsed.rows.filter(row => {
+          const mappedType = getCsvRowMappedType(row);
+          if (!csvWizard.filterMappedTypes.has(mappedType)) return false;
+          if (!csvWizard.filterRawTypes.has(row.rawType)) return false;
+          if (!csvWizard.filterDays.has(row.day)) return false;
+          if (q) {
+            const hay = `${row.name} #${row.eventNumber} ${row.eventNumber} ${row.rawType} ${mappedType} ${row.hostNames} ${row.system} ${row.experience} ${row.location} ${row.description}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+      }
+
+      function getUnlistedExistingTteEvents() {
+        if (!csvWizard.parsed || csvWizard.destMode !== 'active') return { protectedList: [], unratedList: [] };
+        const csvEventNums = new Set(csvWizard.parsed.rows.map(r => String(r.eventNumber)));
+        const protectedList = [];
+        const unratedList = [];
+        EVENTS.forEach(ev => {
+          if (ev.eventNumber === undefined || ev.eventNumber === null || String(ev.eventNumber).trim() === '') return;
+          if (csvEventNums.has(String(ev.eventNumber))) return;
+          if (eventHasAnyInterestOrPin(ev)) protectedList.push(ev);
+          else unratedList.push(ev);
+        });
+        return { protectedList, unratedList };
+      }
+
+      function resetCsvWizardUI() {
+        csvWizard.parsed = null;
+        csvWizard.destMode = 'active';
+        csvWizard.typeMap = {};
+        csvWizard.filterMappedTypes = new Set(CORE_EVENT_TYPES);
+        csvWizard.filterRawTypes = new Set();
+        csvWizard.filterDays = new Set();
+        csvWizard.search = '';
+        csvWizard.selectedIds = new Set();
+        csvWizard.showAllRows = false;
+        csvWizard.isImporting = false;
+        document.getElementById('importCsvFile').value = '';
+        document.getElementById('importCsvText').value = '';
+        document.getElementById('csvPreviewSearch').value = '';
+        document.getElementById('importCsvError').classList.add('hidden');
+        document.getElementById('csvWizardBody').classList.add('hidden');
+        document.getElementById('resetCsvImportBtn').classList.add('hidden');
+        document.getElementById('csvImportProgressWrap').classList.add('hidden');
+        document.getElementById('csvRemoveUnlistedUnratedChk').checked = false;
+        const confirmBtn = document.getElementById('confirmImportCsvBtn');
+        confirmBtn.disabled = true;
+        confirmBtn.textContent = 'Import Events';
+      }
+
+      function loadParsedCsvIntoWizard(parsed) {
+        csvWizard.parsed = parsed;
+        csvWizard.typeMap = {};
+        Object.keys(parsed.rawTypeCounts).forEach(rt => {
+          csvWizard.typeMap[rt] = suggestAppEventType(rt);
+        });
+        csvWizard.filterMappedTypes = new Set(CORE_EVENT_TYPES);
+        csvWizard.filterRawTypes = new Set(Object.keys(parsed.rawTypeCounts));
+        csvWizard.filterDays = new Set(parsed.days);
+        csvWizard.search = '';
+        csvWizard.selectedIds = new Set(parsed.rows.map(r => r.id));
+        csvWizard.showAllRows = false;
+        document.getElementById('csvPreviewSearch').value = '';
+        document.getElementById('csvRemoveUnlistedUnratedChk').checked = false;
+
+        // Pre-populate New Convention form fields
+        document.getElementById('csvNewConName').value = parsed.suggestedConName;
+        document.getElementById('csvNewConStartDate').value = parsed.startDate;
+        document.getElementById('csvNewConEndDate').value = parsed.endDate;
+
+        // Default destination: active con if slug matches or active con has no tteSlug & overlapping dates, else keep active selected but show clear mismatch warning
+        csvWizard.destMode = 'active';
+        document.getElementById('csvDestActiveRadio').checked = true;
+        document.getElementById('csvDestNewRadio').checked = false;
+
+        document.getElementById('importCsvError').classList.add('hidden');
+        document.getElementById('csvWizardBody').classList.remove('hidden');
+        document.getElementById('resetCsvImportBtn').classList.remove('hidden');
+        renderCsvWizard();
+      }
+
+      function renderCsvWizard() {
+        const parsed = csvWizard.parsed;
+        if (!parsed) return;
+        const activeCon = getActiveConvention();
+
+        // 1. Metadata banner
+        const metaEl = document.getElementById('csvDetectedMeta');
+        const dateRangeStr = (parsed.startDate && parsed.endDate)
+          ? (parsed.startDate === parsed.endDate ? parsed.startDate : `${parsed.startDate} → ${parsed.endDate}`)
+          : 'Dates not detected';
+        const customInfo = parsed.detectedCustomCols.length
+          ? `Mapped custom columns: <strong class="text-slate-100">${escapeHTML(parsed.detectedCustomCols.join(', '))}</strong>`
+          : 'No optional custom columns detected (standard 19 columns)';
+        const ignoredInfo = parsed.ignoredCustomCols > 0
+          ? ` • Ignored <strong class="text-slate-200">${parsed.ignoredCustomCols}</strong> other custom column${parsed.ignoredCustomCols === 1 ? '' : 's'} (including any host contact fields)`
+          : '';
+        metaEl.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="font-bold text-indigo-200">
+              Parsed ${parsed.rows.length} event${parsed.rows.length === 1 ? '' : 's'}${parsed.fileName ? ` from ${escapeHTML(parsed.fileName)}` : ''}${parsed.skipped ? ` (${parsed.skipped} skipped)` : ''}
+            </div>
+            ${parsed.primarySlug ? `<span class="px-2 py-0.5 rounded-full bg-indigo-500/20 border border-indigo-400/40 text-indigo-200 text-[10px] font-bold">Slug: ${escapeHTML(parsed.primarySlug)}</span>` : ''}
+          </div>
+          <div class="text-slate-300">
+            Dates: <strong class="text-slate-100">${escapeHTML(dateRangeStr)}</strong> (${escapeHTML(parsed.days.join(', '))}) •
+            Hours: <strong class="text-slate-100">${formatHourLabel(parsed.detectedStartHour)} – ${formatHourLabel(parsed.detectedEndHour)}</strong>
+          </div>
+          <div class="text-[10px] text-slate-400">${customInfo}${ignoredInfo}</div>
+        `;
+
+        // 2. Destination section
+        const activeConDays = (Array.isArray(activeCon.days) && activeCon.days.length) ? activeCon.days : DAYS;
+        document.getElementById('csvDestActiveName').textContent = `${activeCon.name} (${activeConDays.join(', ')})`;
+        const isActiveDest = csvWizard.destMode === 'active';
+        document.getElementById('csvDestActiveLabel').classList.toggle('border-indigo-500', isActiveDest);
+        document.getElementById('csvDestNewLabel').classList.toggle('border-indigo-500', !isActiveDest);
+        document.getElementById('csvActiveConOptions').classList.toggle('hidden', !isActiveDest);
+        document.getElementById('csvNewConFields').classList.toggle('hidden', isActiveDest);
+
+        // Mismatch warning & bounds expansion check
+        const mismatchEl = document.getElementById('csvConMismatchWarn');
+        const expandWrap = document.getElementById('csvExpandBoundsWrap');
+        if (isActiveDest) {
+          const slugMismatch = Boolean(parsed.primarySlug && activeCon.tteSlug && activeCon.tteSlug !== parsed.primarySlug);
+          const idHintMismatch = Boolean(
+            parsed.primarySlug && !activeCon.tteSlug && activeCon.id &&
+            !activeCon.id.toLowerCase().includes(parsed.primarySlug.split('-')[0]) &&
+            customEvents.length > 0
+          );
+          const datesMismatch = Boolean(
+            parsed.startDate && parsed.endDate && activeCon.startDate && activeCon.endDate &&
+            (parsed.endDate < activeCon.startDate || parsed.startDate > activeCon.endDate)
+          );
+          if (slugMismatch || datesMismatch || idHintMismatch) {
+            const reasons = [];
+            if (slugMismatch) reasons.push(`CSV slug "${parsed.primarySlug}" differs from "${activeCon.tteSlug}"`);
+            if (datesMismatch) reasons.push(`CSV dates (${dateRangeStr}) do not overlap "${activeCon.name}" (${activeCon.startDate} → ${activeCon.endDate})`);
+            if (!reasons.length && idHintMismatch) reasons.push(`CSV slug "${parsed.primarySlug}" may not match "${activeCon.name}"`);
+            mismatchEl.innerHTML = `⚠ Possible convention mismatch: ${escapeHTML(reasons.join('; '))}. Consider choosing <strong>"Create new convention from CSV"</strong> above.`;
+            mismatchEl.classList.remove('hidden');
+          } else {
+            mismatchEl.classList.add('hidden');
+          }
+
+          const currentDays = activeConDays;
+          const missingDays = parsed.days.filter(d => !currentDays.includes(d));
+          const needsEarlier = parsed.detectedStartHour < (typeof activeCon.startHour === 'number' ? activeCon.startHour : 9);
+          const needsLater = parsed.detectedEndHour > (typeof activeCon.endHour === 'number' ? activeCon.endHour : 24);
+          if (missingDays.length || needsEarlier || needsLater) {
+            const parts = [];
+            if (missingDays.length) parts.push(`add day(s): ${missingDays.join(', ')}`);
+            if (needsEarlier || needsLater) {
+              const nextStart = Math.min(typeof activeCon.startHour === 'number' ? activeCon.startHour : 9, parsed.detectedStartHour);
+              const nextEnd = Math.max(typeof activeCon.endHour === 'number' ? activeCon.endHour : 24, parsed.detectedEndHour);
+              parts.push(`expand hours to ${formatHourLabel(nextStart)} – ${formatHourLabel(nextEnd)}`);
+            }
+            document.getElementById('csvExpandBoundsLabel').textContent = `Automatically update "${activeCon.name}" schedule bounds to ${parts.join(' and ')}`;
+            expandWrap.classList.remove('hidden');
+          } else {
+            expandWrap.classList.add('hidden');
+          }
+        }
+
+        // 3. Event Type Mapping Table
+        const rawTypesSorted = Object.keys(parsed.rawTypeCounts).sort((a, b) => parsed.rawTypeCounts[b] - parsed.rawTypeCounts[a] || a.localeCompare(b));
+        const mapBody = document.getElementById('csvTypeMappingBody');
+        mapBody.innerHTML = rawTypesSorted.map(rt => {
+          const mapped = csvWizard.typeMap[rt] || suggestAppEventType(rt);
+          const style = getTypeStyle(mapped);
+          return `
+            <div class="flex items-center justify-between gap-2 p-2 rounded-lg bg-obsidian-900 border border-slate-800">
+              <div class="min-w-0">
+                <div class="text-[11px] font-semibold text-slate-100 truncate" title="${escapeHTML(rt)}">${escapeHTML(rt)}</div>
+                <div class="text-[10px] text-slate-500">${parsed.rawTypeCounts[rt]} event${parsed.rawTypeCounts[rt] === 1 ? '' : 's'}</div>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <span class="text-slate-500 text-[10px]">→</span>
+                <select data-csv-type-map="${escapeHTML(rt)}" class="px-2 py-1 rounded-lg border text-[11px] font-bold bg-obsidian-950 ${style.badge} focus:outline-none focus:border-indigo-500 cursor-pointer">
+                  ${CORE_EVENT_TYPES.map(t => `<option value="${escapeHTML(t)}" ${t === mapped ? 'selected' : ''}>${escapeHTML(t)}</option>`).join('')}
+                </select>
+              </div>
+            </div>
+          `;
+        }).join('');
+        mapBody.querySelectorAll('[data-csv-type-map]').forEach(sel => {
+          sel.addEventListener('change', () => {
+            const rt = sel.dataset.csvTypeMap;
+            csvWizard.typeMap[rt] = sel.value;
+            csvWizard.filterMappedTypes.add(sel.value);
+            renderCsvWizard();
+          });
+        });
+
+        // 4. Multi-Select Filter Chips
+        const mappedCounts = {};
+        CORE_EVENT_TYPES.forEach(t => { mappedCounts[t] = 0; });
+        parsed.rows.forEach(r => {
+          const mt = getCsvRowMappedType(r);
+          mappedCounts[mt] = (mappedCounts[mt] || 0) + 1;
+        });
+
+        const activeMappedTypes = CORE_EVENT_TYPES.filter(t => (mappedCounts[t] || 0) > 0);
+        const mappedContainer = document.getElementById('csvFilterMappedTypes');
+        mappedContainer.innerHTML = activeMappedTypes.map(t => {
+          const active = csvWizard.filterMappedTypes.has(t);
+          const style = getTypeStyle(t);
+          const cnt = mappedCounts[t] || 0;
+          return `<button type="button" data-csv-filter-mapped="${escapeHTML(t)}" class="px-2 py-0.5 rounded-lg text-[10px] font-bold border transition ${active ? `${style.bar} text-white` : 'bg-obsidian-900 border-slate-700 text-slate-500 line-through hover:text-slate-300'}">${escapeHTML(t)} (${cnt})</button>`;
+        }).join('');
+        mappedContainer.querySelectorAll('[data-csv-filter-mapped]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const t = btn.dataset.csvFilterMapped;
+            if (csvWizard.filterMappedTypes.has(t)) csvWizard.filterMappedTypes.delete(t);
+            else csvWizard.filterMappedTypes.add(t);
+            renderCsvWizardPreview();
+            renderCsvWizardFilterStates();
+          });
+        });
+
+        const rawContainer = document.getElementById('csvFilterRawTypes');
+        rawContainer.innerHTML = rawTypesSorted.map(rt => {
+          const active = csvWizard.filterRawTypes.has(rt);
+          return `<button type="button" data-csv-filter-raw="${escapeHTML(rt)}" class="px-2 py-0.5 rounded-lg text-[10px] font-semibold border transition ${active ? 'bg-indigo-600/30 border-indigo-400/70 text-indigo-100' : 'bg-obsidian-900 border-slate-700 text-slate-500 line-through hover:text-slate-300'}">${escapeHTML(rt)} (${parsed.rawTypeCounts[rt]})</button>`;
+        }).join('');
+        rawContainer.querySelectorAll('[data-csv-filter-raw]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const rt = btn.dataset.csvFilterRaw;
+            if (csvWizard.filterRawTypes.has(rt)) csvWizard.filterRawTypes.delete(rt);
+            else csvWizard.filterRawTypes.add(rt);
+            renderCsvWizardPreview();
+            renderCsvWizardFilterStates();
+          });
+        });
+
+        const dayCounts = {};
+        parsed.rows.forEach(r => { dayCounts[r.day] = (dayCounts[r.day] || 0) + 1; });
+        const daysContainer = document.getElementById('csvFilterDays');
+        daysContainer.innerHTML = parsed.days.map(d => {
+          const active = csvWizard.filterDays.has(d);
+          return `<button type="button" data-csv-filter-day="${escapeHTML(d)}" class="px-2 py-0.5 rounded-lg text-[10px] font-semibold border transition ${active ? 'bg-indigo-600 border-indigo-400 text-white' : 'bg-obsidian-900 border-slate-700 text-slate-500 line-through hover:text-slate-300'}">${escapeHTML(d)} (${dayCounts[d] || 0})</button>`;
+        }).join('');
+        daysContainer.querySelectorAll('[data-csv-filter-day]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const d = btn.dataset.csvFilterDay;
+            if (csvWizard.filterDays.has(d)) csvWizard.filterDays.delete(d);
+            else csvWizard.filterDays.add(d);
+            renderCsvWizardPreview();
+            renderCsvWizardFilterStates();
+          });
+        });
+
+        renderCsvWizardPreview();
+      }
+
+      function renderCsvWizardFilterStates() {
+        document.querySelectorAll('[data-csv-filter-mapped]').forEach(btn => {
+          const t = btn.dataset.csvFilterMapped;
+          const active = csvWizard.filterMappedTypes.has(t);
+          const style = getTypeStyle(t);
+          btn.className = `px-2 py-0.5 rounded-lg text-[10px] font-bold border transition ${active ? `${style.bar} text-white` : 'bg-obsidian-900 border-slate-700 text-slate-500 line-through hover:text-slate-300'}`;
+        });
+        document.querySelectorAll('[data-csv-filter-raw]').forEach(btn => {
+          const active = csvWizard.filterRawTypes.has(btn.dataset.csvFilterRaw);
+          btn.className = `px-2 py-0.5 rounded-lg text-[10px] font-semibold border transition ${active ? 'bg-indigo-600/30 border-indigo-400/70 text-indigo-100' : 'bg-obsidian-900 border-slate-700 text-slate-500 line-through hover:text-slate-300'}`;
+        });
+        document.querySelectorAll('[data-csv-filter-day]').forEach(btn => {
+          const active = csvWizard.filterDays.has(btn.dataset.csvFilterDay);
+          btn.className = `px-2 py-0.5 rounded-lg text-[10px] font-semibold border transition ${active ? 'bg-indigo-600 border-indigo-400 text-white' : 'bg-obsidian-900 border-slate-700 text-slate-500 line-through hover:text-slate-300'}`;
+        });
+      }
+
+      function renderCsvWizardPreview() {
+        const parsed = csvWizard.parsed;
+        if (!parsed) return;
+        const matching = getCsvMatchingRows();
+        const toImport = matching.filter(r => csvWizard.selectedIds.has(r.id));
+
+        let newCount = 0;
+        let updateCount = 0;
+        let sameCount = 0;
+        toImport.forEach(r => {
+          const st = getCsvRowStatus(r);
+          if (st === 'new') newCount++;
+          else if (st === 'update') updateCount++;
+          else sameCount++;
+        });
+
+        const diffEl = document.getElementById('csvDiffSummary');
+        diffEl.innerHTML = `
+          <span class="px-2 py-0.5 rounded-full bg-slate-800 border border-slate-700 text-slate-100 font-bold">To Import: ${toImport.length} / ${parsed.rows.length}</span>
+          <span class="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 font-bold">+${newCount} New</span>
+          ${csvWizard.destMode === 'active' ? `<span class="px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-500/40 text-amber-300 font-bold">↻${updateCount} Updated</span>` : ''}
+          ${csvWizard.destMode === 'active' ? `<span class="px-2 py-0.5 rounded-full bg-slate-800 border border-slate-700 text-slate-400 font-semibold">=${sameCount} Unchanged</span>` : ''}
+        `;
+
+        // Unlisted / canceled notice
+        const { protectedList, unratedList } = getUnlistedExistingTteEvents();
+        const unlistedSec = document.getElementById('csvUnlistedSection');
+        const protMsg = document.getElementById('csvUnlistedProtectedMsg');
+        const remWrap = document.getElementById('csvRemoveUnlistedWrap');
+        if (protectedList.length || unratedList.length) {
+          unlistedSec.classList.remove('hidden');
+          if (protectedList.length) {
+            protMsg.textContent = `${protectedList.length} previously imported event${protectedList.length === 1 ? '' : 's'} with group interests or pins ${protectedList.length === 1 ? 'is' : 'are'} missing from this CSV and will be kept & flagged as Unlisted.`;
+            protMsg.classList.remove('hidden');
+          } else {
+            protMsg.classList.add('hidden');
+          }
+          if (unratedList.length) {
+            document.getElementById('csvRemoveUnlistedLabel').textContent = `Remove ${unratedList.length} unlisted previously-imported event${unratedList.length === 1 ? '' : 's'} that have no user interests or pins`;
+            remWrap.classList.remove('hidden');
+          } else {
+            remWrap.classList.add('hidden');
+          }
+        } else {
+          unlistedSec.classList.add('hidden');
+        }
+
+        // Preview table rows (render up to 200 unless expanded)
+        const LIMIT = 200;
+        const visibleRows = csvWizard.showAllRows ? matching : matching.slice(0, LIMIT);
+        const tbody = document.getElementById('csvPreviewTableBody');
+        if (!visibleRows.length) {
+          tbody.innerHTML = `<tr><td colspan="7" class="py-6 text-center text-slate-400">No CSV events match the current filters.</td></tr>`;
+        } else {
+          tbody.innerHTML = visibleRows.map(row => {
+            const checked = csvWizard.selectedIds.has(row.id);
+            const mapped = getCsvRowMappedType(row);
+            const style = getTypeStyle(mapped);
+            const status = getCsvRowStatus(row);
+            const statusBadge = status === 'new'
+              ? `<span class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-[9px] font-bold">New</span>`
+              : status === 'update'
+                ? `<span class="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40 text-[9px] font-bold">Update</span>`
+                : `<span class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 border border-slate-700 text-[9px] font-semibold">Same</span>`;
+            const subParts = [row.location, row.system ? `Sys: ${row.system}` : '', row.hostNames ? `GM: ${row.hostNames}` : ''].filter(Boolean);
+            return `
+              <tr class="hover:bg-obsidian-850/60 ${checked ? '' : 'opacity-50'}">
+                <td class="py-1.5 px-2 text-center"><input type="checkbox" data-csv-row-chk="${escapeHTML(row.id)}" ${checked ? 'checked' : ''} class="accent-indigo-500 cursor-pointer"></td>
+                <td class="py-1.5 px-2 text-slate-400 font-mono text-[10px]">#${escapeHTML(row.eventNumber)}</td>
+                <td class="py-1.5 px-2 max-w-[260px]">
+                  <div class="font-semibold text-slate-100 truncate" title="${escapeHTML(row.name)}">${escapeHTML(row.name)}</div>
+                  ${subParts.length ? `<div class="text-[10px] text-slate-400 truncate" title="${escapeHTML(subParts.join(' • '))}">${escapeHTML(subParts.join(' • '))}</div>` : ''}
+                </td>
+                <td class="py-1.5 px-2"><span class="px-1.5 py-0.5 rounded text-[9px] font-extrabold uppercase ${style.tag}">${escapeHTML(mapped)}</span></td>
+                <td class="py-1.5 px-2 whitespace-nowrap text-slate-200 text-[10px]">${escapeHTML(row.day.slice(0, 3))} ${escapeHTML(row.rangeStr)}${row.overnight ? ' <span class="text-amber-300 font-bold">+1d</span>' : ''}</td>
+                <td class="py-1.5 px-2 whitespace-nowrap font-semibold ${row.cost === '$0' ? 'text-emerald-400' : 'text-amber-300'}">${escapeHTML(row.cost)}</td>
+                <td class="py-1.5 px-2">${statusBadge}</td>
+              </tr>
+            `;
+          }).join('');
+          tbody.querySelectorAll('[data-csv-row-chk]').forEach(chk => {
+            chk.addEventListener('change', () => {
+              const id = chk.dataset.csvRowChk;
+              if (chk.checked) csvWizard.selectedIds.add(id);
+              else csvWizard.selectedIds.delete(id);
+              renderCsvWizardPreview();
+            });
+          });
+        }
+
+        const headerChk = document.getElementById('csvHeaderCheckAll');
+        if (headerChk) {
+          headerChk.checked = matching.length > 0 && toImport.length === matching.length;
+          headerChk.indeterminate = toImport.length > 0 && toImport.length < matching.length;
+        }
+
+        const footerNote = document.getElementById('csvPreviewFooterNote');
+        if (matching.length > LIMIT && !csvWizard.showAllRows) {
+          footerNote.innerHTML = `
+            <span>Showing first ${LIMIT} of ${matching.length} matching rows (${toImport.length} selected for import).</span>
+            <button id="csvShowAllRowsBtn" type="button" class="text-indigo-300 hover:text-indigo-200 font-bold underline">Show all ${matching.length} rows</button>
+          `;
+          document.getElementById('csvShowAllRowsBtn')?.addEventListener('click', () => {
+            csvWizard.showAllRows = true;
+            renderCsvWizardPreview();
+          });
+        } else {
+          footerNote.textContent = `Showing ${matching.length} matching row${matching.length === 1 ? '' : 's'} (${toImport.length} selected for import).`;
+        }
+
+        const removeUnlisted = Boolean(document.getElementById('csvRemoveUnlistedUnratedChk')?.checked) && unratedList.length > 0;
+        const hasActionableWork = (newCount + updateCount) > 0 || (csvWizard.destMode === 'new' && toImport.length > 0) || protectedList.some(e => !e.canceledInImport) || removeUnlisted;
+        const confirmBtn = document.getElementById('confirmImportCsvBtn');
+        confirmBtn.disabled = csvWizard.isImporting || !hasActionableWork;
+        if (csvWizard.destMode === 'new') {
+          confirmBtn.textContent = `Create Con & Import ${toImport.length} Event${toImport.length === 1 ? '' : 's'}`;
+        } else if (newCount + updateCount > 0) {
+          confirmBtn.textContent = `Import ${newCount + updateCount} Change${newCount + updateCount === 1 ? '' : 's'} (+${newCount} / ↻${updateCount})`;
+        } else if (removeUnlisted || protectedList.some(e => !e.canceledInImport)) {
+          confirmBtn.textContent = 'Apply Schedule Sync';
+        } else {
+          confirmBtn.textContent = 'Nothing New to Import';
+        }
+      }
+
       document.getElementById('openImportCsvBtn').addEventListener('click', () => {
         if (!isAdmin()) return;
-        document.getElementById('importCsvError').classList.add('hidden');
+        resetCsvWizardUI();
         document.getElementById('importCsvModal').classList.remove('hidden');
       });
-      const closeImportCsv = () => document.getElementById('importCsvModal').classList.add('hidden');
+      const closeImportCsv = () => {
+        if (csvWizard.isImporting) return;
+        document.getElementById('importCsvModal').classList.add('hidden');
+      };
       document.getElementById('closeImportCsvModalBtn').addEventListener('click', closeImportCsv);
       document.getElementById('cancelImportCsvBtn').addEventListener('click', closeImportCsv);
+      document.getElementById('resetCsvImportBtn').addEventListener('click', resetCsvWizardUI);
+
       document.getElementById('importCsvFile').addEventListener('change', async e => {
         const file = e.target.files?.[0];
-        if (file) document.getElementById('importCsvText').value = await file.text();
-      });
-      document.getElementById('confirmImportCsvBtn').addEventListener('click', async () => {
-        if (!isAdmin()) return;
+        if (!file) return;
         const errBox = document.getElementById('importCsvError');
         errBox.classList.add('hidden');
-        const raw = document.getElementById('importCsvText').value.trim();
-        if (!raw) {
-          errBox.textContent = 'Please upload a CSV file or paste CSV rows.';
-          errBox.classList.remove('hidden');
-          return;
-        }
-        const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-        let imported = 0;
-        for (let i = 0; i < lines.length; i++) {
-          const cols = lines[i].split(',').map(c => c.trim().replace(/^"|"$/g, ''));
-          if (i === 0 && cols[0].toLowerCase() === 'name') continue;
-          const [name, type = 'Game', day = DAYS[0], start24 = '13:00', end24 = '15:00', cost = '$0', supplies = 'NA', location = '', ticketStatus = 'Not Purchased', notes = '', link = ''] = cols;
-          if (!name) continue;
-          const newEvt = {
-            id: `csv-${Date.now()}-${i}`, name, type,
-            slots: { [day]: [`${formatTime24To12(start24)} - ${formatTime24To12(end24)}`] },
-            cost, supplies, location, ticketStatus, notes,
-            sean: '', laura: '', dave: '', scott: '',
-            links: link ? [link] : []
-          };
-          customEvents.push(newEvt);
-          if (db) {
-            try { await setDoc(doc(db, 'conventions', activeConventionId, 'customEvents', newEvt.id), newEvt); } catch (err) { console.warn(err); }
+        try {
+          const text = await file.text();
+          const parsed = parseTabletopEventsCsv(text, file.name);
+          if (parsed.error) {
+            errBox.textContent = parsed.error;
+            errBox.classList.remove('hidden');
+            document.getElementById('csvWizardBody').classList.add('hidden');
+            return;
           }
-          imported++;
-        }
-        if (!imported) {
-          errBox.textContent = 'No valid event rows found.';
+          loadParsedCsvIntoWizard(parsed);
+        } catch (err) {
+          errBox.textContent = `Could not read file: ${err?.message || err}`;
           errBox.classList.remove('hidden');
+        }
+      });
+
+      document.getElementById('parsePastedCsvBtn').addEventListener('click', () => {
+        const errBox = document.getElementById('importCsvError');
+        errBox.classList.add('hidden');
+        const text = document.getElementById('importCsvText').value;
+        const parsed = parseTabletopEventsCsv(text, 'pasted.csv');
+        if (parsed.error) {
+          errBox.textContent = parsed.error;
+          errBox.classList.remove('hidden');
+          document.getElementById('csvWizardBody').classList.add('hidden');
           return;
         }
-        closeImportCsv();
-        rebuildScheduleData();
-        renderTypeControls();
-        renderTimeline();
+        loadParsedCsvIntoWizard(parsed);
+      });
+
+      document.getElementById('csvDestActiveRadio').addEventListener('change', () => {
+        csvWizard.destMode = 'active';
+        renderCsvWizard();
+      });
+      document.getElementById('csvDestNewRadio').addEventListener('change', () => {
+        csvWizard.destMode = 'new';
+        renderCsvWizard();
+      });
+      document.getElementById('csvResetTypeMapBtn').addEventListener('click', () => {
+        if (!csvWizard.parsed) return;
+        Object.keys(csvWizard.parsed.rawTypeCounts).forEach(rt => {
+          csvWizard.typeMap[rt] = suggestAppEventType(rt);
+        });
+        csvWizard.filterMappedTypes = new Set(CORE_EVENT_TYPES);
+        renderCsvWizard();
+      });
+      document.getElementById('csvPreviewSearch').addEventListener('input', e => {
+        csvWizard.search = e.target.value;
+        csvWizard.showAllRows = false;
+        renderCsvWizardPreview();
+      });
+      document.getElementById('csvMappedAllBtn').addEventListener('click', () => {
+        csvWizard.filterMappedTypes = new Set(CORE_EVENT_TYPES);
+        renderCsvWizardFilterStates();
+        renderCsvWizardPreview();
+      });
+      document.getElementById('csvMappedNoneBtn').addEventListener('click', () => {
+        csvWizard.filterMappedTypes = new Set();
+        renderCsvWizardFilterStates();
+        renderCsvWizardPreview();
+      });
+      document.getElementById('csvRawAllBtn').addEventListener('click', () => {
+        if (!csvWizard.parsed) return;
+        csvWizard.filterRawTypes = new Set(Object.keys(csvWizard.parsed.rawTypeCounts));
+        renderCsvWizardFilterStates();
+        renderCsvWizardPreview();
+      });
+      document.getElementById('csvRawNoneBtn').addEventListener('click', () => {
+        csvWizard.filterRawTypes = new Set();
+        renderCsvWizardFilterStates();
+        renderCsvWizardPreview();
+      });
+      document.getElementById('csvDaysAllBtn').addEventListener('click', () => {
+        if (!csvWizard.parsed) return;
+        csvWizard.filterDays = new Set(csvWizard.parsed.days);
+        renderCsvWizardFilterStates();
+        renderCsvWizardPreview();
+      });
+      document.getElementById('csvDaysNoneBtn').addEventListener('click', () => {
+        csvWizard.filterDays = new Set();
+        renderCsvWizardFilterStates();
+        renderCsvWizardPreview();
+      });
+      document.getElementById('csvSelectMatchingBtn').addEventListener('click', () => {
+        getCsvMatchingRows().forEach(r => csvWizard.selectedIds.add(r.id));
+        renderCsvWizardPreview();
+      });
+      document.getElementById('csvDeselectMatchingBtn').addEventListener('click', () => {
+        getCsvMatchingRows().forEach(r => csvWizard.selectedIds.delete(r.id));
+        renderCsvWizardPreview();
+      });
+      document.getElementById('csvHeaderCheckAll').addEventListener('change', e => {
+        const matching = getCsvMatchingRows();
+        if (e.target.checked) matching.forEach(r => csvWizard.selectedIds.add(r.id));
+        else matching.forEach(r => csvWizard.selectedIds.delete(r.id));
+        renderCsvWizardPreview();
+      });
+      document.getElementById('csvRemoveUnlistedUnratedChk').addEventListener('change', () => {
+        renderCsvWizardPreview();
+      });
+
+      document.getElementById('confirmImportCsvBtn').addEventListener('click', async () => {
+        if (!isAdmin() || !csvWizard.parsed || csvWizard.isImporting) return;
+        const errBox = document.getElementById('importCsvError');
+        errBox.classList.add('hidden');
+        const parsed = csvWizard.parsed;
+        const matching = getCsvMatchingRows();
+        const toImport = matching.filter(r => csvWizard.selectedIds.has(r.id));
+
+        let targetConId = activeConventionId;
+        let createdNewCon = false;
+
+        if (csvWizard.destMode === 'new') {
+          const newName = document.getElementById('csvNewConName').value.trim();
+          const newStart = document.getElementById('csvNewConStartDate').value || parsed.startDate;
+          const newEnd = document.getElementById('csvNewConEndDate').value || parsed.endDate;
+          if (!newName) {
+            errBox.textContent = 'Please provide a name for the new convention.';
+            errBox.classList.remove('hidden');
+            return;
+          }
+          const slugBase = (parsed.primarySlug || newName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'con');
+          const id = conventions.some(c => c.id === slugBase)
+            ? `${slugBase}-${Date.now().toString().slice(-4)}`
+            : slugBase;
+          const days = (newStart && newEnd) ? getDaysFromDates(newStart, newEnd) : [...parsed.days];
+          const newCon = {
+            id,
+            name: newName,
+            startDate: newStart,
+            endDate: newEnd,
+            days,
+            startHour: parsed.detectedStartHour,
+            endHour: parsed.detectedEndHour,
+            tteSlug: parsed.primarySlug || '',
+            createdBy: currentAuthUser?.uid || '',
+            createdByEmail: (currentAuthUser?.email || '').toLowerCase(),
+            createdByKey: loggedInUserKey
+          };
+          conventions.push(newCon);
+          activeConventionId = id;
+          saveSessionConvention(activeConventionId, '');
+          targetConId = id;
+          createdNewCon = true;
+          if (db) {
+            try { await setDoc(doc(db, 'conventions', id), newCon); } catch (err) {
+              errBox.textContent = `Could not create convention: ${err?.message || err}`;
+              errBox.classList.remove('hidden');
+              return;
+            }
+          }
+        } else {
+          // Optionally expand active convention days/hours and record tteSlug
+          const con = getActiveConvention();
+          const conUpdates = {};
+          if (parsed.primarySlug && !con.tteSlug) {
+            con.tteSlug = parsed.primarySlug;
+            conUpdates.tteSlug = parsed.primarySlug;
+          }
+          if (document.getElementById('csvExpandBoundsChk')?.checked && !document.getElementById('csvExpandBoundsWrap')?.classList.contains('hidden')) {
+            const curDays = (Array.isArray(con.days) && con.days.length) ? [...con.days] : [...DAYS];
+            const allDaysSet = new Set([...curDays, ...parsed.days]);
+            const orderedDays = parsed.days.every(d => allDaysSet.has(d))
+              ? [...new Set([...parsed.days, ...curDays])]
+              : [...allDaysSet];
+            if (orderedDays.length !== curDays.length || !Array.isArray(con.days) || !con.days.length) {
+              con.days = orderedDays;
+              conUpdates.days = orderedDays;
+            }
+            const nextStart = Math.min(typeof con.startHour === 'number' ? con.startHour : 9, parsed.detectedStartHour);
+            const nextEnd = Math.max(typeof con.endHour === 'number' ? con.endHour : 24, parsed.detectedEndHour);
+            if (nextStart !== con.startHour) { con.startHour = nextStart; conUpdates.startHour = nextStart; }
+            if (nextEnd !== con.endHour) { con.endHour = nextEnd; conUpdates.endHour = nextEnd; }
+          }
+          if (db && Object.keys(conUpdates).length) {
+            try { await setDoc(doc(db, 'conventions', targetConId), conUpdates, { merge: true }); } catch (err) { console.warn(err); }
+          }
+        }
+
+        csvWizard.isImporting = true;
+        const confirmBtn = document.getElementById('confirmImportCsvBtn');
+        const cancelBtn = document.getElementById('cancelImportCsvBtn');
+        const progressWrap = document.getElementById('csvImportProgressWrap');
+        const progressLabel = document.getElementById('csvImportProgressLabel');
+        const progressPct = document.getElementById('csvImportProgressPct');
+        const progressBar = document.getElementById('csvImportProgressBar');
+        confirmBtn.disabled = true;
+        cancelBtn.disabled = true;
+        progressWrap.classList.remove('hidden');
+        progressBar.style.width = '5%';
+        progressPct.textContent = '0%';
+
+        try {
+          const ops = [];
+          let added = 0;
+          let updated = 0;
+          let flaggedCanceled = 0;
+          let removedUnlisted = 0;
+
+          const nextCustomEvents = createdNewCon ? [] : [...customEvents];
+          const existingById = new Map(nextCustomEvents.map(ev => [String(ev.id), ev]));
+          const existingByNum = new Map();
+          nextCustomEvents.forEach(ev => {
+            if (ev.eventNumber !== undefined && ev.eventNumber !== null && String(ev.eventNumber).trim() !== '') {
+              existingByNum.set(String(ev.eventNumber), ev);
+            }
+          });
+
+          toImport.forEach(row => {
+            const existing = createdNewCon ? null : (existingById.get(row.id) || existingByNum.get(String(row.eventNumber)) || null);
+            const status = existing ? (isCsvRowDifferentFromExisting(row, existing) ? 'update' : 'same') : 'new';
+            if (status === 'same') return;
+            const docData = buildEventDocFromCsvRow(row, existing);
+            if (existing) {
+              const idx = nextCustomEvents.findIndex(e => String(e.id) === String(existing.id));
+              if (idx >= 0) nextCustomEvents[idx] = docData;
+              else nextCustomEvents.push(docData);
+              updated++;
+            } else {
+              nextCustomEvents.push(docData);
+              added++;
+            }
+            if (db) {
+              ops.push({
+                kind: 'set',
+                ref: doc(db, 'conventions', targetConId, 'customEvents', docData.id),
+                data: docData
+              });
+            }
+          });
+
+          if (!createdNewCon) {
+            const { protectedList, unratedList } = getUnlistedExistingTteEvents();
+            protectedList.forEach(ev => {
+              if (!ev.canceledInImport) {
+                const idx = nextCustomEvents.findIndex(e => String(e.id) === String(ev.id));
+                if (idx >= 0) nextCustomEvents[idx] = { ...nextCustomEvents[idx], canceledInImport: true };
+                flaggedCanceled++;
+                if (db) {
+                  ops.push({
+                    kind: 'set',
+                    ref: doc(db, 'conventions', targetConId, 'customEvents', String(ev.id)),
+                    data: { canceledInImport: true },
+                    options: { merge: true }
+                  });
+                }
+              }
+            });
+
+            if (document.getElementById('csvRemoveUnlistedUnratedChk')?.checked && unratedList.length) {
+              const removeIds = new Set(unratedList.map(ev => String(ev.id)));
+              for (let i = nextCustomEvents.length - 1; i >= 0; i--) {
+                if (removeIds.has(String(nextCustomEvents[i].id))) {
+                  nextCustomEvents.splice(i, 1);
+                }
+              }
+              unratedList.forEach(ev => {
+                removedUnlisted++;
+                if (db) {
+                  ops.push({
+                    kind: 'delete',
+                    ref: doc(db, 'conventions', targetConId, 'customEvents', String(ev.id))
+                  });
+                }
+              });
+            }
+          }
+
+          if (db && ops.length) {
+            progressLabel.textContent = `Saving 0 / ${ops.length} changes to cloud...`;
+            await commitFirestoreBatches(ops, (done, total) => {
+              const pct = Math.round((done / total) * 100);
+              progressLabel.textContent = `Saved ${done} / ${total} changes to cloud...`;
+              progressPct.textContent = `${pct}%`;
+              progressBar.style.width = `${pct}%`;
+            });
+          } else {
+            progressBar.style.width = '100%';
+            progressPct.textContent = '100%';
+          }
+
+          customEvents = nextCustomEvents;
+          csvWizard.isImporting = false;
+          cancelBtn.disabled = false;
+          document.getElementById('importCsvModal').classList.add('hidden');
+
+          renderConventionSelect();
+          if (createdNewCon) {
+            subscribeActiveConvention();
+          }
+          rebuildScheduleData();
+          renderDayTabs();
+          renderTypeControls();
+          updateFocusedOnlyButton();
+          renderTimeline();
+
+          const summaryParts = [];
+          if (added) summaryParts.push(`${added} added`);
+          if (updated) summaryParts.push(`${updated} updated`);
+          if (flaggedCanceled) summaryParts.push(`${flaggedCanceled} flagged unlisted`);
+          if (removedUnlisted) summaryParts.push(`${removedUnlisted} removed`);
+          showToast(summaryParts.length ? `CSV import complete: ${summaryParts.join(', ')}.` : 'Schedule is already up to date.', 'success');
+        } catch (err) {
+          console.error('CSV import error:', err);
+          csvWizard.isImporting = false;
+          cancelBtn.disabled = false;
+          confirmBtn.disabled = false;
+          progressWrap.classList.add('hidden');
+          errBox.textContent = `Import failed: ${err?.message || err}`;
+          errBox.classList.remove('hidden');
+        }
       });
 
       // Invite Users Modal (Admin Only)
