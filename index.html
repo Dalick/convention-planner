@@ -799,7 +799,11 @@
             <!-- Diff & selection toolbar -->
             <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800/70">
               <div id="csvDiffSummary" class="flex flex-wrap items-center gap-1.5 text-[11px]"></div>
-              <div class="flex flex-wrap items-center gap-1.5">
+              <div class="flex flex-wrap items-center gap-2">
+                <label class="flex items-center gap-1.5 cursor-pointer select-none text-[11px] font-semibold text-slate-200 px-2 py-1 rounded-lg bg-obsidian-900 border border-slate-700" title="Merge rows with the same Event Name and mapped Type into one multi-slot event while keeping per-slot room, GM, price, and ticket details">
+                  <input id="csvGroupByNameChk" type="checkbox" checked class="accent-indigo-500 cursor-pointer">
+                  <span>Group multi-slot events</span>
+                </label>
                 <button id="csvSelectMatchingBtn" type="button" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-[10px] font-semibold transition">Select Matching</button>
                 <button id="csvDeselectMatchingBtn" type="button" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-[10px] font-semibold transition">Deselect Matching</button>
               </div>
@@ -1136,8 +1140,16 @@
     let allowedUsers = [];
     let allowedUserDocs = {};
     let allUserPrefsByEmail = {};
-    let conventions = [DEFAULT_CAPTAINCON];
-    let activeConventionId = DEFAULT_CAPTAINCON.id;
+    const EMPTY_FALLBACK_CON = {
+      id: '',
+      name: '',
+      days: ['Friday', 'Saturday', 'Sunday'],
+      startHour: 9,
+      endHour: 24
+    };
+    let conventions = [];
+    let activeConventionId = '';
+    let authStateResolved = false;
     let lastBuiltConventionId = null;
     let userDefaultConventionId = null;
     let userDefaultPrefLoaded = false;
@@ -1332,7 +1344,7 @@
     }
 
     function getActiveConvention() {
-      return conventions.find(c => c.id === activeConventionId) || conventions[0] || DEFAULT_CAPTAINCON;
+      return conventions.find(c => c.id === activeConventionId) || conventions[0] || EMPTY_FALLBACK_CON;
     }
 
     function isAdmin() {
@@ -1691,7 +1703,8 @@
       'id', 'type', 'name', 'slots', 'cost', 'supplies', 'location',
       'ticketStatus', 'notes', 'links', 'sessions', 'totalSlots',
       'createdBy', 'createdByEmail', 'createdByKey',
-      'eventNumber', 'tteSlug', 'hostNames', 'description', 'ageRange',
+      'eventNumber', 'tteSlug', 'tteGroupKey', 'slotDetails',
+      'hostNames', 'description', 'ageRange',
       'maxTickets', 'soldCount', 'waitCount', 'startsRaw', 'startDateUtc',
       'durationMinutes', 'moreInfoUrl', 'room', 'space', 'dateCreated',
       'dateUpdated', 'viewUri', 'system', 'experience', 'canceledInImport',
@@ -2320,59 +2333,120 @@
 
       merged.forEach(raw => {
         const sessions = [];
-        let linkIdx = 0;
-        const slotsObj = raw.slots || {};
-        const isTteImported = Boolean(raw.eventNumber !== undefined && raw.eventNumber !== null && String(raw.eventNumber).trim() !== '');
-        Object.keys(slotsObj).forEach(day => {
-          (slotsObj[day] || []).forEach(rangeStr => {
-            const parts = String(rangeStr).split(' - ');
-            if (parts.length !== 2) return;
-            const startMin = parseTimeToMinutes(parts[0]);
-            let endMin = parseTimeToMinutes(parts[1]);
-            const rawDur = Number(raw.durationMinutes);
-            if (isTteImported && Number.isFinite(rawDur) && rawDur > 0 && Object.keys(slotsObj).length === 1 && (slotsObj[day] || []).length === 1) {
-              endMin = startMin + rawDur;
-            } else if (endMin <= startMin) {
-              endMin += 24 * 60;
-            }
-            const link = (raw.links && (raw.links[linkIdx] || raw.links[0])) || '';
-            const sessionId = isTteImported ? `${raw.id}__s${linkIdx}` : `${raw.id}__${day}__${linkIdx}`;
+        const hasSlotDetails = Array.isArray(raw.slotDetails) && raw.slotDetails.length > 0;
+        if (hasSlotDetails) {
+          raw.slotDetails.forEach((sd, idx) => {
+            if (!sd || !sd.day || !sd.rangeStr) return;
+            const parts = String(sd.rangeStr).split(' - ');
+            const startMin = Number.isFinite(Number(sd.startMin))
+              ? Number(sd.startMin)
+              : (parts.length === 2 ? parseTimeToMinutes(parts[0]) : 540);
+            const durNum = Number(sd.durationMinutes);
+            let endMin = Number.isFinite(Number(sd.endMin))
+              ? Number(sd.endMin)
+              : (Number.isFinite(durNum) && durNum > 0
+                ? startMin + durNum
+                : (parts.length === 2 ? parseTimeToMinutes(parts[1]) : startMin + 60));
+            if (endMin <= startMin) endMin += 24 * 60;
+            const sessionId = sd.sessionId || (sd.eventNumber ? `tte-${sd.eventNumber}__s0` : `${raw.id}__s${idx}`);
             const sess = {
               id: sessionId,
               eventId: raw.id,
               eventName: raw.name,
               eventType: raw.type || 'Game',
-              day,
-              rangeStr,
+              day: sd.day,
+              rangeStr: sd.rangeStr,
               startMin,
               endMin,
               duration: endMin - startMin,
-              cost: raw.cost || '$0',
-              supplies: raw.supplies || 'NA',
+              cost: sd.cost || raw.cost || '$0',
+              supplies: sd.supplies || raw.supplies || 'NA',
               sean: raw.sean || '',
               laura: raw.laura || '',
               dave: raw.dave || '',
               scott: raw.scott || '',
-              location: raw.location || '',
+              location: sd.location || raw.location || '',
+              room: sd.room || '',
+              space: sd.space || '',
               ticketStatus: raw.ticketStatus || 'Not Purchased',
               notes: raw.notes || '',
-              hostNames: raw.hostNames || '',
-              system: raw.system || '',
-              experience: raw.experience || '',
-              ageRange: raw.ageRange || '',
-              eventNumber: raw.eventNumber || '',
-              maxTickets: raw.maxTickets,
-              soldCount: raw.soldCount,
-              waitCount: raw.waitCount,
-              canceledInImport: Boolean(raw.canceledInImport),
-              link
+              hostNames: sd.hostNames || raw.hostNames || '',
+              description: sd.description || raw.description || '',
+              system: sd.system || raw.system || '',
+              experience: sd.experience || raw.experience || '',
+              ageRange: sd.ageRange || raw.ageRange || '',
+              eventNumber: sd.eventNumber || '',
+              maxTickets: sd.maxTickets,
+              soldCount: sd.soldCount,
+              waitCount: sd.waitCount,
+              moreInfoUrl: sd.moreInfoUrl || '',
+              isManual: Boolean(sd.isManual),
+              canceledInImport: Boolean(sd.canceledInImport || raw.canceledInImport),
+              link: sd.listingUrl || (raw.links && raw.links[idx]) || ''
             };
             sessions.push(sess);
             ALL_SESSIONS.push(sess);
             SESSION_BY_ID.set(sess.id, sess);
-            linkIdx++;
           });
-        });
+        } else {
+          let linkIdx = 0;
+          const slotsObj = raw.slots || {};
+          const isTteImported = Boolean(raw.eventNumber !== undefined && raw.eventNumber !== null && String(raw.eventNumber).trim() !== '');
+          Object.keys(slotsObj).forEach(day => {
+            (slotsObj[day] || []).forEach(rangeStr => {
+              const parts = String(rangeStr).split(' - ');
+              if (parts.length !== 2) return;
+              const startMin = parseTimeToMinutes(parts[0]);
+              let endMin = parseTimeToMinutes(parts[1]);
+              const rawDur = Number(raw.durationMinutes);
+              if (isTteImported && Number.isFinite(rawDur) && rawDur > 0 && Object.keys(slotsObj).length === 1 && (slotsObj[day] || []).length === 1) {
+                endMin = startMin + rawDur;
+              } else if (endMin <= startMin) {
+                endMin += 24 * 60;
+              }
+              const link = (raw.links && (raw.links[linkIdx] || raw.links[0])) || '';
+              const sessionId = isTteImported ? `${raw.id}__s${linkIdx}` : `${raw.id}__${day}__${linkIdx}`;
+              const sess = {
+                id: sessionId,
+                eventId: raw.id,
+                eventName: raw.name,
+                eventType: raw.type || 'Game',
+                day,
+                rangeStr,
+                startMin,
+                endMin,
+                duration: endMin - startMin,
+                cost: raw.cost || '$0',
+                supplies: raw.supplies || 'NA',
+                sean: raw.sean || '',
+                laura: raw.laura || '',
+                dave: raw.dave || '',
+                scott: raw.scott || '',
+                location: raw.location || '',
+                room: raw.room || '',
+                space: raw.space || '',
+                ticketStatus: raw.ticketStatus || 'Not Purchased',
+                notes: raw.notes || '',
+                hostNames: raw.hostNames || '',
+                description: raw.description || '',
+                system: raw.system || '',
+                experience: raw.experience || '',
+                ageRange: raw.ageRange || '',
+                eventNumber: raw.eventNumber || '',
+                maxTickets: raw.maxTickets,
+                soldCount: raw.soldCount,
+                waitCount: raw.waitCount,
+                moreInfoUrl: raw.moreInfoUrl || '',
+                canceledInImport: Boolean(raw.canceledInImport),
+                link
+              };
+              sessions.push(sess);
+              ALL_SESSIONS.push(sess);
+              SESSION_BY_ID.set(sess.id, sess);
+              linkIdx++;
+            });
+          });
+        }
 
         const dayOrder = (d) => {
           const idx = DAYS.indexOf(d);
@@ -2390,11 +2464,20 @@
 
     function renderConventionSelect() {
       const sel = document.getElementById('conventionSelect');
-      sel.innerHTML = conventions.map(c => {
-        const isDefault = Boolean(currentAuthUser && userDefaultConventionId && c.id === userDefaultConventionId);
-        const label = isDefault ? `${c.name} ★` : c.name;
-        return `<option value="${escapeHTML(c.id)}" ${c.id === activeConventionId ? 'selected' : ''}>${escapeHTML(label)}</option>`;
-      }).join('');
+      if (!conventions.length) {
+        const placeholder = authStateResolved && !currentAuthUser
+          ? 'Sign in to view cons'
+          : 'Loading conventions...';
+        sel.innerHTML = `<option value="" selected disabled>${escapeHTML(placeholder)}</option>`;
+        sel.disabled = true;
+      } else {
+        sel.disabled = false;
+        sel.innerHTML = conventions.map(c => {
+          const isDefault = Boolean(currentAuthUser && userDefaultConventionId && c.id === userDefaultConventionId);
+          const label = isDefault ? `${c.name} ★` : c.name;
+          return `<option value="${escapeHTML(c.id)}" ${c.id === activeConventionId ? 'selected' : ''}>${escapeHTML(label)}</option>`;
+        }).join('');
+      }
       document.getElementById('openDeleteConBtn').disabled = conventions.length <= 1;
       updateDeleteConButton();
       updateDefaultConButton();
@@ -2480,7 +2563,10 @@
       if (state.focusedOnly && !eventHasAnyInterestOrPin(event)) return false;
       if (state.search) {
         const q = state.search.toLowerCase();
-        const hay = `${event.name} ${event.type} ${event.location || ''} ${event.room || ''} ${event.space || ''} ${event.notes || ''} ${event.description || ''} ${event.hostNames || ''} ${event.system || ''} ${event.experience || ''} ${event.ageRange || ''} ${event.eventNumber ? '#' + event.eventNumber + ' ' + event.eventNumber : ''}`.toLowerCase();
+        const slotHay = Array.isArray(event.slotDetails)
+          ? event.slotDetails.map(sd => `${sd.eventNumber ? '#' + sd.eventNumber + ' ' + sd.eventNumber : ''} ${sd.location || ''} ${sd.hostNames || ''} ${sd.description || ''} ${sd.system || ''}`).join(' ')
+          : '';
+        const hay = `${event.name} ${event.type} ${event.location || ''} ${event.room || ''} ${event.space || ''} ${event.notes || ''} ${event.description || ''} ${event.hostNames || ''} ${event.system || ''} ${event.experience || ''} ${event.ageRange || ''} ${event.eventNumber ? '#' + event.eventNumber + ' ' + event.eventNumber : ''} ${slotHay}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       if (state.groupInterest === 'sean' && !event.sean) return false;
@@ -2533,7 +2619,23 @@
           return getInterestBadgeHTML(meta.short, event[k], meta.pill);
         }).filter(Boolean).join(' ');
 
-        const barsHTML = daySessions.map(sess => {
+        // Assign vertical sub-lanes when simultaneous same-time tables exist for the same grouped event
+        const sortedDaySessions = [...daySessions].sort((a, b) => a.startMin - b.startMin || a.endMin - b.endMin);
+        const laneEnds = [];
+        const sessionLanes = sortedDaySessions.map(sess => {
+          let laneIdx = laneEnds.findIndex(endMin => endMin <= sess.startMin);
+          if (laneIdx === -1) {
+            laneIdx = laneEnds.length;
+            laneEnds.push(sess.endMin);
+          } else {
+            laneEnds[laneIdx] = sess.endMin;
+          }
+          return { sess, laneIdx };
+        });
+        const laneCount = Math.max(1, laneEnds.length);
+        const rowMinHeightStyle = laneCount > 1 ? `style="min-height:${laneCount * 42 + 10}px;"` : '';
+
+        const barsHTML = sessionLanes.map(({ sess, laneIdx }) => {
           const endMinBound = END_HOUR * 60;
           const startsBeforeGrid = sess.startMin < startMinBound;
           const extendsPastGrid = sess.endMin > endMinBound;
@@ -2549,11 +2651,14 @@
           const pinnedUsers = getPinnedUsersForSession(sess.id);
           const isPinnedByMe = pinnedUsers.includes(activeUser);
           const overflowTag = extendsPastGrid ? (sess.endMin > 24 * 60 ? ' +1d' : ' →') : '';
+          const verticalCls = laneCount > 1 ? '' : 'top-1.5 bottom-1.5';
+          const verticalStyle = laneCount > 1 ? `top:${laneIdx * 42 + 6}px; height:36px;` : '';
+          const barCanceled = Boolean(sess.canceledInImport || event.canceledInImport);
 
           return `
             <button type="button" data-session-id="${escapeHTML(sess.id)}" data-event-id="${escapeHTML(event.id)}" data-pinned-me="${isPinnedByMe ? 'true' : 'false'}"
-              class="absolute top-1.5 bottom-1.5 rounded-lg border text-left px-2 flex items-center justify-between gap-1 overflow-hidden shadow transition z-0 ${style.bar} ${isPinnedByMe ? 'ring-2 ring-white/80' : ''} ${event.canceledInImport ? 'opacity-65 line-through' : ''}"
-              style="left:${leftCss}; width:${widthCss};">
+              class="absolute ${verticalCls} rounded-lg border text-left px-2 flex items-center justify-between gap-1 overflow-hidden shadow transition z-0 ${style.bar} ${isPinnedByMe ? 'ring-2 ring-white/80' : ''} ${barCanceled ? 'opacity-65 line-through' : ''}"
+              style="left:${leftCss}; width:${widthCss}; ${verticalStyle}">
               <span class="text-[11px] font-bold text-white truncate">${startsBeforeGrid ? '← ' : ''}${escapeHTML(event.name)}</span>
               <span class="text-[10px] font-semibold text-white/85 shrink-0">${formatDuration(sess.duration)}${overflowTag}</span>
             </button>
@@ -2561,11 +2666,12 @@
         }).join('');
 
         return `
-          <div class="group flex min-h-[52px] hover:bg-obsidian-850/60 transition">
+          <div class="group flex min-h-[52px] hover:bg-obsidian-850/60 transition" ${rowMinHeightStyle}>
             <div class="w-36 sm:w-56 shrink-0 sticky left-0 z-20 bg-obsidian-900 group-hover:bg-obsidian-850 px-2.5 sm:px-3 py-2 border-r border-slate-800 flex flex-col justify-center gap-1 cursor-pointer transition" data-open-event="${escapeHTML(event.id)}">
               <div class="text-xs font-bold text-slate-100 truncate ${event.canceledInImport ? 'line-through text-slate-400' : ''}" title="${escapeHTML(event.name)}">${escapeHTML(event.name)}</div>
               <div class="flex flex-wrap items-center gap-1">
                 <span class="px-1.5 py-0.2 rounded text-[9px] font-extrabold uppercase tracking-wide ${style.tag}">${escapeHTML(event.type)}</span>
+                ${event.totalSlots > 1 ? `<span class="px-1.5 py-0.2 rounded text-[9px] font-bold bg-slate-800 text-slate-300 border border-slate-700" title="Runs ${event.totalSlots} times during this convention">${event.totalSlots} slots</span>` : ''}
                 ${event.canceledInImport ? `<span class="px-1 py-0.2 rounded text-[9px] font-bold bg-rose-500/20 text-rose-300 border border-rose-500/40">Unlisted</span>` : ''}
                 ${badges ? `<span class="w-px h-3 bg-slate-700 mx-0.5" aria-hidden="true"></span>${badges}` : ''}
               </div>
@@ -3325,17 +3431,22 @@
           ? 'Join this convention (+ Join Con) to pin events'
           : 'You can only edit your own itinerary';
 
+      const isMultiSlot = event.sessions.length > 1;
       document.getElementById('drawerTypeBadge').innerHTML = `
         <div class="flex flex-wrap items-center gap-1.5">
           <span class="px-2 py-0.5 rounded-full border text-[10px] font-bold ${style.badge}">${escapeHTML(event.type)}${event.type === 'Demo' ? ' • Drop-in (30–60m)' : ''}</span>
-          ${event.eventNumber ? `<span class="px-2 py-0.5 rounded-full bg-slate-800 border border-slate-700 text-slate-300 text-[10px] font-mono font-bold">#${escapeHTML(event.eventNumber)}</span>` : ''}
+          ${isMultiSlot
+            ? `<span class="px-2 py-0.5 rounded-full bg-slate-800 border border-slate-700 text-slate-300 text-[10px] font-bold">${event.sessions.length} time slots</span>`
+            : (event.eventNumber ? `<span class="px-2 py-0.5 rounded-full bg-slate-800 border border-slate-700 text-slate-300 text-[10px] font-mono font-bold">#${escapeHTML(event.eventNumber)}</span>` : '')}
           ${event.canceledInImport ? `<span class="px-2 py-0.5 rounded-full bg-rose-500/20 border border-rose-500/40 text-rose-300 text-[10px] font-bold">Unlisted in Latest CSV</span>` : ''}
         </div>
       `;
       document.getElementById('drawerTitle').textContent = event.name;
 
       const uniqueLinks = [...new Set((event.links || []).filter(Boolean))];
-      const isFree = parseCostNumber(event.cost) === 0;
+      const isFree = parseCostNumber(event.cost) === 0 && !String(event.cost || '').includes('–');
+      const eventById = new Map(EVENTS.map(ev => [String(ev.id), ev]));
+      const primaryDesc = String(event.description || '').trim();
 
       const slotsHTML = event.sessions.map(sess => {
         const pinned = myPins.includes(sess.id);
@@ -3347,15 +3458,15 @@
 
         // Prioritize overlapping sessions that have group pins or interests so large 700+ event cons stay scannable
         const prioritizedOverlaps = [...overlaps].sort((a, b) => {
-          const aEv = EVENTS.find(ev => String(ev.id) === String(a.eventId));
-          const bEv = EVENTS.find(ev => String(ev.id) === String(b.eventId));
+          const aEv = eventById.get(String(a.eventId));
+          const bEv = eventById.get(String(b.eventId));
           const aScore = (getPinnedUsersForSession(a.id).length > 0 ? 2 : 0) + (eventHasAnyInterestOrPin(aEv) ? 1 : 0);
           const bScore = (getPinnedUsersForSession(b.id).length > 0 ? 2 : 0) + (eventHasAnyInterestOrPin(bEv) ? 1 : 0);
           return bScore - aScore || a.startMin - b.startMin || a.eventName.localeCompare(b.eventName);
         });
         const OVERLAP_LIMIT = 8;
         const renderOverlapLine = (o) => {
-          const oEv = EVENTS.find(ev => String(ev.id) === String(o.eventId));
+          const oEv = eventById.get(String(o.eventId));
           const hasFocus = getPinnedUsersForSession(o.id).length > 0 || eventHasAnyInterestOrPin(oEv);
           return `<div class="text-[10px] ${isFlexibleDemoOverlap(sess, o) ? 'text-teal-300' : 'text-amber-300'} ${hasFocus ? 'font-bold' : ''}">${hasFocus ? '★ ' : '• '}${escapeHTML(o.eventName)} (${escapeHTML(o.rangeStr)})</div>`;
         };
@@ -3365,21 +3476,50 @@
           ? `<details class="pt-1"><summary class="cursor-pointer text-[10px] text-slate-400 hover:text-slate-200 font-semibold select-none">Show ${extraOverlaps.length} more overlapping event${extraOverlaps.length === 1 ? '' : 's'}...</summary><div class="pt-1 space-y-0.5">${extraOverlaps.map(renderOverlapLine).join('')}</div></details>`
           : '';
 
+        // Per-slot metadata for multi-slot events
+        const slotMetaParts = [];
+        if (isMultiSlot) {
+          if (sess.location) slotMetaParts.push(`<span><span class="text-slate-500">Loc:</span> <strong class="text-slate-200">${escapeHTML(sess.location)}</strong></span>`);
+          if (sess.hostNames) slotMetaParts.push(`<span><span class="text-slate-500">GM:</span> <strong class="text-slate-200">${escapeHTML(sess.hostNames)}</strong></span>`);
+          if (sess.cost && sess.cost !== event.cost) {
+            const slotFree = parseCostNumber(sess.cost) === 0;
+            slotMetaParts.push(`<span><span class="text-slate-500">Cost:</span> <strong class="${slotFree ? 'text-emerald-400' : 'text-amber-300'}">${escapeHTML(sess.cost)}</strong></span>`);
+          }
+          if (sess.maxTickets !== undefined && sess.maxTickets !== null && Number(sess.maxTickets) > 0) {
+            const sSold = Number(sess.soldCount || 0);
+            const sMax = Number(sess.maxTickets || 0);
+            const sWait = Number(sess.waitCount || 0);
+            const sOut = sSold >= sMax;
+            slotMetaParts.push(`<span><span class="text-slate-500">Tickets:</span> <strong class="${sOut ? 'text-rose-300' : 'text-emerald-400'}">${sSold}/${sMax}${sWait > 0 ? ` (+${sWait} wait)` : ''}</strong></span>`);
+          }
+        }
+        const slotDesc = String(sess.description || '').trim();
+        const slotDiffDescHTML = (isMultiSlot && slotDesc && slotDesc !== primaryDesc)
+          ? `<details class="pt-1"><summary class="cursor-pointer text-[10px] text-indigo-300 hover:text-indigo-200 font-semibold select-none">Slot-specific description</summary><div class="pt-1 text-[11px] text-slate-300 whitespace-pre-wrap leading-relaxed">${escapeHTML(slotDesc)}</div></details>`
+          : '';
+
         return `
           <div data-focus-slot="${escapeHTML(sess.id)}" class="p-3.5 rounded-xl bg-obsidian-950 border cursor-pointer transition ${isHighlighted ? 'border-amber-400/80 ring-1 ring-amber-400/40' : pinned ? 'border-indigo-500/70' : 'border-slate-800 hover:border-slate-600'} space-y-2">
             <div class="flex items-start justify-between gap-2">
-              <div>
-                <div class="font-bold text-slate-100">${escapeHTML(sess.day)} • ${escapeHTML(sess.rangeStr)}${sess.endMin > 24 * 60 ? ' <span class="text-amber-300 text-[10px]">(+1d)</span>' : ''}</div>
+              <div class="min-w-0">
+                <div class="font-bold text-slate-100 flex flex-wrap items-center gap-1.5">
+                  <span>${escapeHTML(sess.day)} • ${escapeHTML(sess.rangeStr)}${sess.endMin > 24 * 60 ? ' <span class="text-amber-300 text-[10px]">(+1d)</span>' : ''}</span>
+                  ${isMultiSlot && sess.eventNumber ? `<span class="px-1.5 py-0.2 rounded bg-slate-800 border border-slate-700 text-slate-400 text-[9px] font-mono">#${escapeHTML(sess.eventNumber)}</span>` : ''}
+                  ${sess.isManual ? `<span class="px-1.5 py-0.2 rounded bg-teal-500/20 border border-teal-400/40 text-teal-300 text-[9px] font-bold" title="Manually added slot (preserved across CSV re-imports)">Manual</span>` : ''}
+                  ${sess.canceledInImport ? `<span class="px-1.5 py-0.2 rounded bg-rose-500/20 border border-rose-500/40 text-rose-300 text-[9px] font-bold">Unlisted</span>` : ''}
+                </div>
                 <div class="text-[11px] text-slate-400">
                   ${formatDuration(sess.duration)} •
                   <span class="${hardCount ? 'text-amber-300' : 'text-emerald-400'}">${hardCount} hard conflict${hardCount === 1 ? '' : 's'}</span>
                   ${flexCount ? ` • <span class="text-teal-300">${flexCount} flex demo</span>` : ''}
                 </div>
               </div>
-              <button type="button" data-pin-session="${escapeHTML(sess.id)}" ${editablePin ? '' : `disabled title="${escapeHTML(pinDisabledTitle)}"`} class="px-3 py-1.5 rounded-lg text-[11px] font-bold transition ${pinned ? 'bg-indigo-600 text-white hover:bg-indigo-500' : 'bg-slate-800 text-slate-200 hover:bg-slate-700'} ${editablePin ? '' : 'opacity-40 cursor-not-allowed'}">
+              <button type="button" data-pin-session="${escapeHTML(sess.id)}" ${editablePin ? '' : `disabled title="${escapeHTML(pinDisabledTitle)}"`} class="shrink-0 px-3 py-1.5 rounded-lg text-[11px] font-bold transition ${pinned ? 'bg-indigo-600 text-white hover:bg-indigo-500' : 'bg-slate-800 text-slate-200 hover:bg-slate-700'} ${editablePin ? '' : 'opacity-40 cursor-not-allowed'}">
                 ${pinned ? 'Pinned ✓' : '+ Pin'}
               </button>
             </div>
+            ${slotMetaParts.length ? `<div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] pt-0.5">${slotMetaParts.join('')}</div>` : ''}
+            ${slotDiffDescHTML}
             <div class="flex flex-wrap items-center gap-1.5">
               <button type="button" data-highlight-slot="${escapeHTML(sess.id)}" class="px-2.5 py-1 rounded-lg border text-[10px] font-bold transition ${isHighlighted ? 'bg-amber-500/20 border-amber-400/60 text-amber-200' : 'bg-obsidian-900 border-slate-700 text-slate-300 hover:text-white hover:border-slate-500'}">
                 ${isHighlighted ? 'Highlighting on grid' : 'Show conflicts on grid'}
@@ -3387,7 +3527,10 @@
             </div>
             ${others.length ? `<div class="flex flex-wrap items-center gap-1.5 text-[10px]"><span class="text-slate-400">Also pinned by:</span>${others.map(u => `<span class="px-1.5 py-0.5 rounded border font-bold ${getMemberMeta(u).pill}">${escapeHTML(getMemberMeta(u).label)}</span>`).join('')}</div>` : ''}
             ${overlaps.length ? `<div class="pt-1 border-t border-slate-800/70 space-y-0.5">${visibleOverlapsHTML}${extraOverlapsHTML}</div>` : ''}
-            ${sess.link ? `<a href="${escapeHTML(sess.link)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-[11px] text-indigo-400 hover:text-indigo-300 font-semibold">Open Tabletop Events listing ↗</a>` : ''}
+            <div class="flex flex-wrap items-center gap-3">
+              ${sess.link ? `<a href="${escapeHTML(sess.link)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-[11px] text-indigo-400 hover:text-indigo-300 font-semibold">Open Tabletop Events listing ↗</a>` : ''}
+              ${isMultiSlot && sess.moreInfoUrl && sess.moreInfoUrl !== event.moreInfoUrl ? `<a href="${escapeHTML(sess.moreInfoUrl)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-[11px] text-teal-400 hover:text-teal-300 font-semibold">More Info ↗</a>` : ''}
+            </div>
           </div>
         `;
       }).join('');
@@ -3573,12 +3716,25 @@
       input.focus();
     }
 
-    function addEventSlotRow(day = state.day, start = '13:00', end = '15:00', link = '') {
+    function addEventSlotRow(day = state.day, start = '13:00', end = '15:00', link = '', meta = null) {
       const container = document.getElementById('eventSlotsContainer');
       const row = document.createElement('div');
       row.className = 'slot-row grid grid-cols-1 sm:grid-cols-12 gap-2 p-2.5 rounded-xl bg-obsidian-950 border border-slate-800 items-center';
+      const slotSessionId = meta?.sessionId ? String(meta.sessionId) : '';
+      const slotEventNumber = meta?.eventNumber ? String(meta.eventNumber) : '';
+      const slotIsManual = meta ? Boolean(meta.isManual || !slotEventNumber) : true;
+      row.dataset.slotSessionId = slotSessionId;
+      row.dataset.slotEventNumber = slotEventNumber;
+      row.dataset.slotIsManual = slotIsManual ? 'true' : 'false';
+      const showTag = Boolean(meta?.showSourceTag);
+      const sourceBadgeHTML = showTag
+        ? (slotEventNumber && !slotIsManual
+          ? `<div class="sm:col-span-12 flex items-center gap-1.5 text-[10px] -mb-1"><span class="px-1.5 py-0.2 rounded bg-indigo-500/20 border border-indigo-400/40 text-indigo-300 font-mono font-bold">CSV #${escapeHTML(slotEventNumber)}</span><span class="text-slate-500">Synced from Tabletop Events CSV</span></div>`
+          : `<div class="sm:col-span-12 flex items-center gap-1.5 text-[10px] -mb-1"><span class="px-1.5 py-0.2 rounded bg-teal-500/20 border border-teal-400/40 text-teal-300 font-bold">Manual Slot</span><span class="text-slate-500">Preserved automatically across CSV re-imports</span></div>`)
+        : '';
       const clockSVG = `<svg viewBox="0 0 24 24" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>`;
       row.innerHTML = `
+        ${sourceBadgeHTML}
         <select class="slot-day sm:col-span-2 px-2 py-1.5 rounded-lg bg-obsidian-900 border border-slate-700 text-slate-100 text-[11px]">
           ${DAYS.map(d => `<option value="${escapeHTML(d)}" ${d === day ? 'selected' : ''}>${escapeHTML(d)}</option>`).join('')}
         </select>
@@ -3657,34 +3813,64 @@
 
       const container = document.getElementById('eventSlotsContainer');
       container.innerHTML = '';
-      let linkIdx = 0;
-      const to24 = (str) => {
-        const mins = parseTimeToMinutes(str);
-        return `${String(Math.floor(mins / 60) % 24).padStart(2, '0')}:${String(mins % 60).padStart(2, '0')}`;
-      };
+      const to24FromMins = (mins) => `${String(Math.floor(mins / 60) % 24).padStart(2, '0')}:${String(mins % 60).padStart(2, '0')}`;
+      const to24 = (str) => to24FromMins(parseTimeToMinutes(str));
       const dayOrder = (d) => {
         const idx = DAYS.indexOf(d);
         return idx >= 0 ? idx : DAYS.length;
       };
+      const isTteEvent = Boolean((Array.isArray(event.slotDetails) && event.slotDetails.length) || (event.eventNumber !== undefined && event.eventNumber !== null && String(event.eventNumber).trim() !== ''));
       const slotEntries = [];
-      Object.keys(event.slots || {}).forEach(day => {
-        (event.slots[day] || []).forEach(rangeStr => {
-          const parts = rangeStr.split(' - ');
-          if (parts.length === 2) {
-            slotEntries.push({
-              day,
-              startMin: parseTimeToMinutes(parts[0]),
-              start24: to24(parts[0]),
-              end24: to24(parts[1]),
-              link: (event.links && event.links[linkIdx]) || ''
-            });
-          }
-          linkIdx++;
+      if (Array.isArray(event.slotDetails) && event.slotDetails.length) {
+        event.slotDetails.forEach((sd, idx) => {
+          const parts = String(sd.rangeStr || '').split(' - ');
+          const startMin = Number.isFinite(Number(sd.startMin))
+            ? Number(sd.startMin)
+            : (parts.length === 2 ? parseTimeToMinutes(parts[0]) : 540);
+          const endMin = Number.isFinite(Number(sd.endMin))
+            ? Number(sd.endMin)
+            : (parts.length === 2 ? parseTimeToMinutes(parts[1]) : startMin + 60);
+          slotEntries.push({
+            day: sd.day || DAYS[0],
+            startMin,
+            start24: to24FromMins(startMin),
+            end24: to24FromMins(endMin),
+            link: sd.listingUrl || (event.links && event.links[idx]) || '',
+            meta: {
+              sessionId: sd.sessionId || (sd.eventNumber ? `tte-${sd.eventNumber}__s0` : `${event.id}__s${idx}`),
+              eventNumber: sd.eventNumber || '',
+              isManual: Boolean(sd.isManual || !sd.eventNumber),
+              showSourceTag: isTteEvent
+            }
+          });
         });
-      });
+      } else {
+        let linkIdx = 0;
+        Object.keys(event.slots || {}).forEach(day => {
+          (event.slots[day] || []).forEach(rangeStr => {
+            const parts = rangeStr.split(' - ');
+            if (parts.length === 2) {
+              slotEntries.push({
+                day,
+                startMin: parseTimeToMinutes(parts[0]),
+                start24: to24(parts[0]),
+                end24: to24(parts[1]),
+                link: (event.links && event.links[linkIdx]) || '',
+                meta: isTteEvent ? {
+                  sessionId: `${event.id}__s${linkIdx}`,
+                  eventNumber: String(event.eventNumber || ''),
+                  isManual: false,
+                  showSourceTag: true
+                } : null
+              });
+            }
+            linkIdx++;
+          });
+        });
+      }
       slotEntries.sort((a, b) => dayOrder(a.day) - dayOrder(b.day) || a.startMin - b.startMin);
-      slotEntries.forEach(entry => addEventSlotRow(entry.day, entry.start24, entry.end24, entry.link));
-      if (!container.children.length) addEventSlotRow(state.day);
+      slotEntries.forEach(entry => addEventSlotRow(entry.day, entry.start24, entry.end24, entry.link, entry.meta));
+      if (!container.children.length) addEventSlotRow(state.day, '13:00', '15:00', '', isTteEvent ? { isManual: true, showSourceTag: true } : null);
       document.getElementById('addEventError').classList.add('hidden');
       document.getElementById('addEventModal').classList.remove('hidden');
     }
@@ -3981,8 +4167,8 @@
       allowedUsers = [];
       allowedUserDocs = {};
       allUserPrefsByEmail = {};
-      conventions = [DEFAULT_CAPTAINCON];
-      activeConventionId = DEFAULT_CAPTAINCON.id;
+      conventions = [];
+      activeConventionId = '';
       lastBuiltConventionId = null;
       userDefaultConventionId = null;
       userDefaultPrefLoaded = false;
@@ -4020,6 +4206,7 @@
         auth = getAuth(app);
 
         onAuthStateChanged(auth, async user => {
+          authStateResolved = true;
           currentAuthUser = user;
           const btn = document.getElementById('authActionBtn');
           if (user) {
@@ -4432,7 +4619,11 @@
       const closeAddEvent = () => document.getElementById('addEventModal').classList.add('hidden');
       document.getElementById('closeAddEventModalBtn').addEventListener('click', closeAddEvent);
       document.getElementById('cancelAddEventBtn').addEventListener('click', closeAddEvent);
-      document.getElementById('addEventSlotRowBtn').addEventListener('click', () => addEventSlotRow(state.day));
+      document.getElementById('addEventSlotRowBtn').addEventListener('click', () => {
+        const existing = editingEventId ? customEvents.find(ev => String(ev.id) === String(editingEventId)) : null;
+        const isTte = Boolean(existing && ((Array.isArray(existing.slotDetails) && existing.slotDetails.length) || (existing.eventNumber !== undefined && existing.eventNumber !== null && String(existing.eventNumber).trim() !== '')));
+        addEventSlotRow(state.day, '13:00', '15:00', '', isTte ? { isManual: true, showSourceTag: true } : null);
+      });
       document.getElementById('newEventType').addEventListener('change', e => {
         document.getElementById('newEventCustomType').classList.toggle('hidden', e.target.value !== '__CUSTOM__');
       });
@@ -4482,11 +4673,105 @@
           createdByEmail: existingEvent?.createdByEmail || ((currentAuthUser?.email || '').toLowerCase()),
           createdByKey: existingEvent?.createdByKey || loggedInUserKey
         };
-        // Preserve Tabletop Events sync metadata when editing an imported event
+        // Preserve Tabletop Events sync metadata & manual slots when editing an imported event
         if (existingEvent) {
-          ['eventNumber', 'tteSlug', 'maxTickets', 'soldCount', 'waitCount', 'startsRaw', 'startDateUtc', 'durationMinutes', 'room', 'space', 'dateCreated', 'dateUpdated', 'viewUri', 'canceledInImport', 'importedAt'].forEach(field => {
+          ['eventNumber', 'tteSlug', 'tteGroupKey', 'maxTickets', 'soldCount', 'waitCount', 'startsRaw', 'startDateUtc', 'durationMinutes', 'room', 'space', 'dateCreated', 'dateUpdated', 'viewUri', 'canceledInImport', 'importedAt'].forEach(field => {
             if (existingEvent[field] !== undefined) newEvt[field] = existingEvent[field];
           });
+          const isTte = Boolean((Array.isArray(existingEvent.slotDetails) && existingEvent.slotDetails.length) || (existingEvent.eventNumber !== undefined && existingEvent.eventNumber !== null && String(existingEvent.eventNumber).trim() !== ''));
+          if (isTte) {
+            const prevSlots = Array.isArray(existingEvent.slotDetails) && existingEvent.slotDetails.length
+              ? existingEvent.slotDetails
+              : [{
+                  sessionId: `${existingEvent.id}__s0`,
+                  eventNumber: String(existingEvent.eventNumber || ''),
+                  day: Object.keys(existingEvent.slots || {})[0] || DAYS[0],
+                  rangeStr: (Object.values(existingEvent.slots || {})[0] || [''])[0] || '',
+                  cost: existingEvent.cost || '$0',
+                  supplies: existingEvent.supplies || 'NA',
+                  room: existingEvent.room || '',
+                  space: existingEvent.space || '',
+                  location: existingEvent.location || '',
+                  hostNames: existingEvent.hostNames || '',
+                  description: existingEvent.description || '',
+                  ageRange: existingEvent.ageRange || '',
+                  maxTickets: existingEvent.maxTickets,
+                  soldCount: existingEvent.soldCount,
+                  waitCount: existingEvent.waitCount,
+                  moreInfoUrl: existingEvent.moreInfoUrl || '',
+                  viewUri: existingEvent.viewUri || '',
+                  listingUrl: (existingEvent.links && existingEvent.links[0]) || '',
+                  system: existingEvent.system || '',
+                  experience: existingEvent.experience || ''
+                }];
+            const prevBySessionId = new Map(prevSlots.filter(s => s.sessionId).map(s => [String(s.sessionId), s]));
+            const prevByNum = new Map(prevSlots.filter(s => s.eventNumber).map(s => [String(s.eventNumber), s]));
+            const editedRows = [...document.querySelectorAll('#eventSlotsContainer .slot-row')];
+            const nowTs = Date.now();
+            newEvt.slotDetails = editedRows.map((rowEl, idx) => {
+              const sid = rowEl.dataset.slotSessionId || '';
+              const evNum = rowEl.dataset.slotEventNumber || '';
+              const isManualRow = rowEl.dataset.slotIsManual === 'true' || !evNum;
+              const prev = (sid && prevBySessionId.get(sid)) || (evNum && prevByNum.get(evNum)) || null;
+              const d = rowEl.querySelector('.slot-day').value;
+              const s = rowEl.querySelector('.slot-start').value;
+              const en = rowEl.querySelector('.slot-end').value;
+              const l = rowEl.querySelector('.slot-link').value.trim() || sharedLink;
+              const rangeStr = `${formatTime24To12(s)} - ${formatTime24To12(en)}`;
+              const startMin = parseTimeToMinutes(formatTime24To12(s));
+              let endMin = parseTimeToMinutes(formatTime24To12(en));
+              if (endMin <= startMin) endMin += 24 * 60;
+              if (isManualRow) {
+                return {
+                  ...(prev || {}),
+                  sessionId: sid || `manual-${nowTs}-${idx}`,
+                  eventNumber: '',
+                  isManual: true,
+                  day: d,
+                  rangeStr,
+                  startMin,
+                  endMin,
+                  durationMinutes: endMin - startMin,
+                  cost: newEvt.cost,
+                  supplies: newEvt.supplies,
+                  location: newEvt.location,
+                  hostNames: newEvt.hostNames,
+                  description: newEvt.description,
+                  ageRange: newEvt.ageRange,
+                  system: newEvt.system,
+                  experience: newEvt.experience,
+                  listingUrl: l,
+                  canceledInImport: false
+                };
+              }
+              return {
+                ...(prev || {}),
+                sessionId: prev?.sessionId || (evNum ? `tte-${evNum}__s0` : `${newEvt.id}__s${idx}`),
+                eventNumber: prev?.eventNumber || evNum,
+                isManual: false,
+                day: d,
+                rangeStr,
+                startMin,
+                endMin,
+                durationMinutes: endMin - startMin,
+                listingUrl: l
+              };
+            });
+            const dayOrder = (d) => {
+              const i = DAYS.indexOf(d);
+              return i >= 0 ? i : DAYS.length;
+            };
+            newEvt.slotDetails.sort((a, b) => dayOrder(a.day) - dayOrder(b.day) || a.startMin - b.startMin);
+            const rebuiltSlots = {};
+            const rebuiltLinks = [];
+            newEvt.slotDetails.forEach(sd => {
+              if (!rebuiltSlots[sd.day]) rebuiltSlots[sd.day] = [];
+              rebuiltSlots[sd.day].push(sd.rangeStr);
+              rebuiltLinks.push(sd.listingUrl || '');
+            });
+            newEvt.slots = rebuiltSlots;
+            newEvt.links = rebuiltLinks.some(Boolean) ? rebuiltLinks : [];
+          }
         }
         // Preserve existing interest fields for all members when editing (so non-admins never overwrite others)
         if (existingEvent) {
@@ -5045,6 +5330,7 @@
       const csvWizard = {
         parsed: null,
         destMode: 'active', // 'active' | 'new'
+        groupByName: true,
         typeMap: {},
         filterMappedTypes: new Set(CORE_EVENT_TYPES),
         filterRawTypes: new Set(),
@@ -5055,109 +5341,323 @@
         isImporting: false
       };
 
-      function getExistingEventForCsvRow(row) {
-        if (csvWizard.destMode !== 'active') return null;
-        return customEvents.find(ev =>
-          String(ev.id) === String(row.id) ||
-          (ev.eventNumber !== undefined && ev.eventNumber !== null && String(ev.eventNumber) === String(row.eventNumber))
-        ) || null;
+      function hashTteGroupKey(str) {
+        let h = 2166136261;
+        for (let i = 0; i < str.length; i++) {
+          h ^= str.charCodeAt(i);
+          h = Math.imul(h, 16777619);
+        }
+        return (h >>> 0).toString(16).padStart(8, '0');
+      }
+
+      function getEventNumbersFromDoc(ev) {
+        if (!ev) return [];
+        if (Array.isArray(ev.slotDetails) && ev.slotDetails.length) {
+          return ev.slotDetails
+            .map(sd => (sd && sd.eventNumber !== undefined && sd.eventNumber !== null) ? String(sd.eventNumber).trim() : '')
+            .filter(Boolean);
+        }
+        if (ev.eventNumber !== undefined && ev.eventNumber !== null && String(ev.eventNumber).trim() !== '') {
+          return String(ev.eventNumber).split(',').map(s => s.trim()).filter(Boolean);
+        }
+        return [];
       }
 
       function getCsvRowMappedType(row) {
         return csvWizard.typeMap[row.rawType] || suggestAppEventType(row.rawType);
       }
 
-      function isCsvRowDifferentFromExisting(row, existing) {
-        if (!existing) return true;
+      function getCsvRowGroupKey(row) {
         const mappedType = getCsvRowMappedType(row);
-        const expectedSlots = JSON.stringify({ [row.day]: [row.rangeStr] });
-        const existingSlots = JSON.stringify(existing.slots || {});
-        const expectedLinks = JSON.stringify(row.listingUrl ? [row.listingUrl] : []);
-        const existingLinks = JSON.stringify(existing.links || []);
-        return (
-          String(existing.name || '') !== row.name ||
-          String(existing.type || '') !== mappedType ||
-          existingSlots !== expectedSlots ||
-          String(existing.cost || '$0') !== row.cost ||
-          String(existing.supplies || 'NA') !== row.supplies ||
-          String(existing.location || '') !== row.location ||
-          String(existing.hostNames || '') !== row.hostNames ||
-          String(existing.description || '') !== row.description ||
-          String(existing.ageRange || '') !== row.ageRange ||
-          Number(existing.maxTickets ?? -1) !== row.maxTickets ||
-          Number(existing.soldCount ?? -1) !== row.soldCount ||
-          Number(existing.waitCount ?? -1) !== row.waitCount ||
-          String(existing.startsRaw || '') !== row.startsRaw ||
-          String(existing.startDateUtc || '') !== row.startDateUtc ||
-          Number(existing.durationMinutes ?? -1) !== row.durationMinutes ||
-          String(existing.moreInfoUrl || '') !== row.moreInfoUrl ||
-          String(existing.room || '') !== row.room ||
-          String(existing.space || '') !== row.space ||
-          String(existing.dateUpdated || '') !== row.dateUpdated ||
-          String(existing.viewUri || '') !== row.viewUri ||
-          String(existing.system || '') !== row.system ||
-          String(existing.experience || '') !== row.experience ||
-          existingLinks !== expectedLinks ||
-          Boolean(existing.canceledInImport)
-        );
+        if (!csvWizard.groupByName) return `single::${row.eventNumber}`;
+        return `${row.name.trim().toLowerCase()}||${mappedType.toLowerCase()}`;
       }
 
-      function getCsvRowStatus(row) {
-        if (csvWizard.destMode !== 'active') return 'new';
-        const existing = getExistingEventForCsvRow(row);
-        if (!existing) return 'new';
-        return isCsvRowDifferentFromExisting(row, existing) ? 'update' : 'same';
+      function buildCsvEventGroups(rows) {
+        const groupsMap = new Map();
+        rows.forEach(row => {
+          const key = getCsvRowGroupKey(row);
+          if (!groupsMap.has(key)) {
+            groupsMap.set(key, { groupKey: key, name: row.name, mappedType: getCsvRowMappedType(row), rows: [] });
+          }
+          groupsMap.get(key).rows.push(row);
+        });
+        const dayOrder = (d) => {
+          const idx = (csvWizard.parsed?.days || DAYS).indexOf(d);
+          return idx >= 0 ? idx : 99;
+        };
+        const groups = [...groupsMap.values()];
+        groups.forEach(g => {
+          g.rows.sort((a, b) =>
+            String(a.localDateStr || '').localeCompare(String(b.localDateStr || '')) ||
+            dayOrder(a.day) - dayOrder(b.day) ||
+            a.startMin - b.startMin ||
+            Number(a.eventNumber) - Number(b.eventNumber)
+          );
+        });
+        return groups;
       }
 
-      function buildEventDocFromCsvRow(row, existing = null) {
-        const mappedType = getCsvRowMappedType(row);
-        const docData = {
-          id: existing ? String(existing.id) : row.id,
-          name: row.name,
-          type: mappedType,
-          slots: { [row.day]: [row.rangeStr] },
+      function findExistingDocsForGroup(group, sourceEvents = customEvents) {
+        if (csvWizard.destMode !== 'active') return [];
+        const groupNums = new Set(group.rows.map(r => String(r.eventNumber)));
+        const matches = [];
+        sourceEvents.forEach(ev => {
+          if (csvWizard.groupByName && ev.tteGroupKey && ev.tteGroupKey === group.groupKey) {
+            matches.push(ev);
+            return;
+          }
+          const evNums = getEventNumbersFromDoc(ev);
+          if (evNums.some(n => groupNums.has(n))) {
+            matches.push(ev);
+          }
+        });
+        return matches;
+      }
+
+      function buildSlotDetailFromCsvRow(row) {
+        return {
+          sessionId: `tte-${row.eventNumber}__s0`,
+          eventNumber: String(row.eventNumber),
+          day: row.day,
+          rangeStr: row.rangeStr,
+          startMin: row.startMin,
+          endMin: row.endMin,
+          durationMinutes: row.durationMinutes,
+          startsRaw: row.startsRaw,
+          startDateUtc: row.startDateUtc,
           cost: row.cost,
           supplies: row.supplies || 'NA',
+          room: row.room,
+          space: row.space,
           location: row.location,
-          ticketStatus: existing?.ticketStatus || 'Not Purchased',
-          notes: existing?.notes || '',
-          links: row.listingUrl ? [row.listingUrl] : [],
-          eventNumber: row.eventNumber,
-          tteSlug: row.tteSlug,
           hostNames: row.hostNames,
           description: row.description,
           ageRange: row.ageRange,
           maxTickets: row.maxTickets,
           soldCount: row.soldCount,
           waitCount: row.waitCount,
-          startsRaw: row.startsRaw,
-          startDateUtc: row.startDateUtc,
-          durationMinutes: row.durationMinutes,
           moreInfoUrl: row.moreInfoUrl,
-          room: row.room,
-          space: row.space,
           dateCreated: row.dateCreated,
           dateUpdated: row.dateUpdated,
           viewUri: row.viewUri,
+          listingUrl: row.listingUrl,
           system: row.system,
           experience: row.experience,
+          canceledInImport: false
+        };
+      }
+
+      function summarizeCostRange(costs) {
+        const uniq = [...new Set(costs.filter(Boolean))];
+        if (!uniq.length) return '$0';
+        if (uniq.length === 1) return uniq[0];
+        const nums = uniq.map(c => parseCostNumber(c)).sort((a, b) => a - b);
+        const fmt = n => Number.isInteger(n) ? `$${n}` : `$${n.toFixed(2)}`;
+        return nums[0] === nums[nums.length - 1] ? fmt(nums[0]) : `${fmt(nums[0])}–${fmt(nums[nums.length - 1])}`;
+      }
+
+      function buildEventDocFromCsvGroup(group, matchedExistingDocs = [], csvAllEventNums = null) {
+        const primaryExisting = matchedExistingDocs[0] || null;
+        const rows = group.rows;
+        const isSingle = rows.length === 1;
+        const first = rows[0];
+        const defaultId = isSingle
+          ? `tte-${first.eventNumber}`
+          : `tte-grp-${hashTteGroupKey(group.groupKey)}`;
+
+        // Build slotDetails from CSV rows
+        const slotDetails = rows.map(buildSlotDetailFromCsvRow);
+        const presentNums = new Set(slotDetails.map(sd => sd.eventNumber));
+        const presentManualSids = new Set();
+
+        // Preserve any manually added slots (isManual: true) and any pinned previously-imported slots missing from the new CSV
+        if (matchedExistingDocs.length) {
+          matchedExistingDocs.forEach(ev => {
+            const prevSlots = Array.isArray(ev.slotDetails) && ev.slotDetails.length
+              ? ev.slotDetails
+              : (ev.eventNumber ? [{
+                  sessionId: `tte-${ev.eventNumber}__s0`,
+                  eventNumber: String(ev.eventNumber),
+                  day: Object.keys(ev.slots || {})[0] || DAYS[0],
+                  rangeStr: (Object.values(ev.slots || {})[0] || [''])[0] || '',
+                  startMin: 540,
+                  endMin: 600,
+                  durationMinutes: ev.durationMinutes || 60,
+                  cost: ev.cost || '$0',
+                  supplies: ev.supplies || 'NA',
+                  location: ev.location || '',
+                  hostNames: ev.hostNames || '',
+                  description: ev.description || '',
+                  listingUrl: (ev.links && ev.links[0]) || ''
+                }] : []);
+            prevSlots.forEach(sd => {
+              if (sd.isManual) {
+                const msid = sd.sessionId || `manual-${sd.day}-${sd.rangeStr}`;
+                if (!presentManualSids.has(msid)) {
+                  presentManualSids.add(msid);
+                  slotDetails.push({ ...sd, sessionId: msid, isManual: true, canceledInImport: false });
+                }
+                return;
+              }
+              if (!csvAllEventNums) return;
+              const num = String(sd.eventNumber || '');
+              if (!num || presentNums.has(num) || csvAllEventNums.has(num)) return;
+              const sid = sd.sessionId || `tte-${num}__s0`;
+              if (getPinnedUsersForSession(sid).length > 0) {
+                presentNums.add(num);
+                slotDetails.push({ ...sd, sessionId: sid, canceledInImport: true });
+              }
+            });
+          });
+        }
+
+        const slotDayOrder = (d) => {
+          const i = (csvWizard.parsed?.days || DAYS).indexOf(d);
+          return i >= 0 ? i : 99;
+        };
+        slotDetails.sort((a, b) => slotDayOrder(a.day) - slotDayOrder(b.day) || (a.startMin || 0) - (b.startMin || 0));
+
+        // Build backward-compatible slots object and links array
+        const slotsObj = {};
+        const linksArr = [];
+        slotDetails.forEach(sd => {
+          if (!slotsObj[sd.day]) slotsObj[sd.day] = [];
+          slotsObj[sd.day].push(sd.rangeStr);
+          linksArr.push(sd.listingUrl || '');
+        });
+
+        const uniqNonEmpty = (arr) => [...new Set(arr.map(v => String(v || '').trim()).filter(Boolean))];
+        const uniqLocations = uniqNonEmpty(slotDetails.map(s => s.location));
+        const uniqRooms = uniqNonEmpty(slotDetails.map(s => s.room));
+        const uniqSpaces = uniqNonEmpty(slotDetails.map(s => s.space));
+        const uniqHosts = uniqNonEmpty(slotDetails.map(s => s.hostNames));
+        const uniqSupplies = uniqNonEmpty(slotDetails.map(s => s.supplies).filter(v => v && v.toUpperCase() !== 'NA'));
+        const uniqSystems = uniqNonEmpty(slotDetails.map(s => s.system));
+        const uniqExperiences = uniqNonEmpty(slotDetails.map(s => s.experience));
+        const uniqAges = uniqNonEmpty(slotDetails.map(s => s.ageRange));
+        const uniqMoreInfo = uniqNonEmpty(slotDetails.map(s => s.moreInfoUrl));
+        const firstDesc = slotDetails.map(s => String(s.description || '').trim()).find(Boolean) || '';
+
+        const summaryLocation = uniqLocations.length <= 1
+          ? (uniqLocations[0] || '')
+          : (uniqRooms.length === 1 ? `${uniqRooms[0]} (multiple tables)` : `Multiple locations (${uniqRooms.slice(0, 2).join(', ')}${uniqRooms.length > 2 ? '…' : ''})`);
+        const summaryHosts = uniqHosts.length <= 3
+          ? uniqHosts.join(', ')
+          : `${uniqHosts.slice(0, 3).join(', ')} +${uniqHosts.length - 3} more`;
+
+        // Merge ticketStatus (Registered > Waitlisted > Not Purchased), notes, and highest member interests across matched docs
+        const ticketRank = { Registered: 3, Waitlisted: 2, 'Not Purchased': 1 };
+        let bestTicketStatus = 'Not Purchased';
+        matchedExistingDocs.forEach(ev => {
+          const ts = ev.ticketStatus || 'Not Purchased';
+          if ((ticketRank[ts] || 0) > (ticketRank[bestTicketStatus] || 0)) bestTicketStatus = ts;
+        });
+        const mergedNotes = uniqNonEmpty(matchedExistingDocs.map(ev => ev.notes)).join('\n');
+
+        const activeSlots = slotDetails.filter(s => !s.canceledInImport);
+        const csvActiveSlots = activeSlots.filter(s => !s.isManual);
+        const totalMaxTickets = csvActiveSlots.reduce((sum, s) => sum + (Number(s.maxTickets) || 0), 0);
+        const totalSoldCount = csvActiveSlots.reduce((sum, s) => sum + (Number(s.soldCount) || 0), 0);
+        const totalWaitCount = csvActiveSlots.reduce((sum, s) => sum + (Number(s.waitCount) || 0), 0);
+        const csvNumsOnly = slotDetails.filter(s => !s.isManual && s.eventNumber).map(s => s.eventNumber);
+
+        const docData = {
+          id: primaryExisting ? String(primaryExisting.id) : defaultId,
+          name: group.name,
+          type: group.mappedType,
+          slots: slotsObj,
+          slotDetails,
+          tteGroupKey: csvWizard.groupByName ? group.groupKey : '',
+          cost: summarizeCostRange(activeSlots.map(s => s.cost)),
+          supplies: uniqSupplies.length ? uniqSupplies.join('; ') : 'NA',
+          location: summaryLocation,
+          ticketStatus: bestTicketStatus,
+          notes: mergedNotes,
+          links: linksArr.some(Boolean) ? linksArr : [],
+          eventNumber: isSingle ? String(first.eventNumber) : csvNumsOnly.join(','),
+          tteSlug: first.tteSlug || '',
+          hostNames: summaryHosts,
+          description: firstDesc,
+          ageRange: uniqAges.join(' / '),
+          maxTickets: totalMaxTickets,
+          soldCount: totalSoldCount,
+          waitCount: totalWaitCount,
+          startsRaw: first.startsRaw,
+          startDateUtc: first.startDateUtc,
+          durationMinutes: first.durationMinutes,
+          moreInfoUrl: uniqMoreInfo[0] || '',
+          room: uniqRooms.length === 1 ? uniqRooms[0] : '',
+          space: uniqSpaces.length === 1 ? uniqSpaces[0] : '',
+          dateCreated: first.dateCreated,
+          dateUpdated: activeSlots.map(s => s.dateUpdated).filter(Boolean).sort().slice(-1)[0] || first.dateUpdated,
+          viewUri: first.viewUri,
+          system: uniqSystems.join(' / '),
+          experience: uniqExperiences.join(' / '),
           canceledInImport: false,
           importedAt: new Date().toISOString(),
-          createdBy: existing?.createdBy || (currentAuthUser?.uid || ''),
-          createdByEmail: existing?.createdByEmail || ((currentAuthUser?.email || '').toLowerCase()),
-          createdByKey: existing?.createdByKey || loggedInUserKey
+          createdBy: primaryExisting?.createdBy || (currentAuthUser?.uid || ''),
+          createdByEmail: primaryExisting?.createdByEmail || ((currentAuthUser?.email || '').toLowerCase()),
+          createdByKey: primaryExisting?.createdByKey || loggedInUserKey
         };
-        // Preserve all existing member interest ratings
-        if (existing) {
-          Object.keys(existing).forEach(k => {
-            if (!NON_MEMBER_EVENT_FIELDS.has(k)) {
-              docData[k] = existing[k];
-            }
+
+        // Preserve highest interest level per member across any matched/merged docs
+        if (matchedExistingDocs.length) {
+          matchedExistingDocs.forEach(ev => {
+            Object.keys(ev).forEach(k => {
+              if (NON_MEMBER_EVENT_FIELDS.has(k)) return;
+              const nextVal = ev[k] || '';
+              const curVal = docData[k] || '';
+              if ((INTEREST_LEVEL_SCORE[nextVal] || 0) > (INTEREST_LEVEL_SCORE[curVal] || 0) || (!curVal && nextVal)) {
+                docData[k] = nextVal;
+              }
+            });
           });
         } else {
           USERS.forEach(u => { docData[u] = ''; });
         }
+
         return docData;
+      }
+
+      function isCsvGroupDifferentFromExisting(group, matchedExistingDocs, csvAllEventNums = null) {
+        if (!matchedExistingDocs.length) return true;
+        if (matchedExistingDocs.length > 1) return true; // merging multiple previously ungrouped docs into 1!
+        const existing = matchedExistingDocs[0];
+        const candidate = buildEventDocFromCsvGroup(group, matchedExistingDocs, csvAllEventNums);
+        const stripVolatile = (d) => ({
+          name: String(d.name || ''),
+          type: String(d.type || ''),
+          tteGroupKey: String(d.tteGroupKey || ''),
+          slots: d.slots || {},
+          slotDetails: Array.isArray(d.slotDetails) ? d.slotDetails : null,
+          cost: String(d.cost || '$0'),
+          supplies: String(d.supplies || 'NA'),
+          location: String(d.location || ''),
+          hostNames: String(d.hostNames || ''),
+          description: String(d.description || ''),
+          ageRange: String(d.ageRange || ''),
+          maxTickets: Number(d.maxTickets || 0),
+          soldCount: Number(d.soldCount || 0),
+          waitCount: Number(d.waitCount || 0),
+          moreInfoUrl: String(d.moreInfoUrl || ''),
+          system: String(d.system || ''),
+          experience: String(d.experience || ''),
+          canceledInImport: Boolean(d.canceledInImport)
+        });
+        return JSON.stringify(stripVolatile(existing)) !== JSON.stringify(stripVolatile(candidate));
+      }
+
+      function getCsvRowStatus(row, groupStatusMap = null) {
+        if (csvWizard.destMode !== 'active') return 'new';
+        if (groupStatusMap) {
+          const gk = getCsvRowGroupKey(row);
+          if (groupStatusMap.has(gk)) return groupStatusMap.get(gk);
+        }
+        const singleGroup = { groupKey: getCsvRowGroupKey(row), name: row.name, mappedType: getCsvRowMappedType(row), rows: [row] };
+        const matched = findExistingDocsForGroup(singleGroup);
+        if (!matched.length) return 'new';
+        return isCsvGroupDifferentFromExisting(singleGroup, matched) ? 'update' : 'same';
       }
 
       function getCsvMatchingRows() {
@@ -5182,8 +5682,9 @@
         const protectedList = [];
         const unratedList = [];
         EVENTS.forEach(ev => {
-          if (ev.eventNumber === undefined || ev.eventNumber === null || String(ev.eventNumber).trim() === '') return;
-          if (csvEventNums.has(String(ev.eventNumber))) return;
+          const evNums = getEventNumbersFromDoc(ev);
+          if (!evNums.length) return;
+          if (evNums.some(n => csvEventNums.has(n))) return;
           if (eventHasAnyInterestOrPin(ev)) protectedList.push(ev);
           else unratedList.push(ev);
         });
@@ -5193,6 +5694,7 @@
       function resetCsvWizardUI() {
         csvWizard.parsed = null;
         csvWizard.destMode = 'active';
+        csvWizard.groupByName = true;
         csvWizard.typeMap = {};
         csvWizard.filterMappedTypes = new Set(CORE_EVENT_TYPES);
         csvWizard.filterRawTypes = new Set();
@@ -5209,6 +5711,8 @@
         document.getElementById('resetCsvImportBtn').classList.add('hidden');
         document.getElementById('csvImportProgressWrap').classList.add('hidden');
         document.getElementById('csvRemoveUnlistedUnratedChk').checked = false;
+        const grpChk = document.getElementById('csvGroupByNameChk');
+        if (grpChk) grpChk.checked = true;
         const confirmBtn = document.getElementById('confirmImportCsvBtn');
         confirmBtn.disabled = true;
         confirmBtn.textContent = 'Import Events';
@@ -5441,20 +5945,36 @@
         if (!parsed) return;
         const matching = getCsvMatchingRows();
         const toImport = matching.filter(r => csvWizard.selectedIds.has(r.id));
+        const csvAllEventNums = new Set(parsed.rows.map(r => String(r.eventNumber)));
 
+        const importGroups = buildCsvEventGroups(toImport);
+        const groupStatusMap = new Map();
+        const groupCountMap = new Map();
         let newCount = 0;
         let updateCount = 0;
         let sameCount = 0;
-        toImport.forEach(r => {
-          const st = getCsvRowStatus(r);
+
+        importGroups.forEach(g => {
+          groupCountMap.set(g.groupKey, g.rows.length);
+          let st = 'new';
+          if (csvWizard.destMode === 'active') {
+            const matched = findExistingDocsForGroup(g);
+            if (matched.length) {
+              st = isCsvGroupDifferentFromExisting(g, matched, csvAllEventNums) ? 'update' : 'same';
+            }
+          }
+          groupStatusMap.set(g.groupKey, st);
           if (st === 'new') newCount++;
           else if (st === 'update') updateCount++;
           else sameCount++;
         });
 
         const diffEl = document.getElementById('csvDiffSummary');
+        const countSummaryText = csvWizard.groupByName && importGroups.length !== toImport.length
+          ? `To Import: ${toImport.length} slots → ${importGroups.length} events`
+          : `To Import: ${toImport.length} / ${parsed.rows.length}`;
         diffEl.innerHTML = `
-          <span class="px-2 py-0.5 rounded-full bg-slate-800 border border-slate-700 text-slate-100 font-bold">To Import: ${toImport.length} / ${parsed.rows.length}</span>
+          <span class="px-2 py-0.5 rounded-full bg-slate-800 border border-slate-700 text-slate-100 font-bold">${countSummaryText}</span>
           <span class="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 font-bold">+${newCount} New</span>
           ${csvWizard.destMode === 'active' ? `<span class="px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-500/40 text-amber-300 font-bold">↻${updateCount} Updated</span>` : ''}
           ${csvWizard.destMode === 'active' ? `<span class="px-2 py-0.5 rounded-full bg-slate-800 border border-slate-700 text-slate-400 font-semibold">=${sameCount} Unchanged</span>` : ''}
@@ -5494,7 +6014,9 @@
             const checked = csvWizard.selectedIds.has(row.id);
             const mapped = getCsvRowMappedType(row);
             const style = getTypeStyle(mapped);
-            const status = getCsvRowStatus(row);
+            const gk = getCsvRowGroupKey(row);
+            const groupSize = csvWizard.groupByName ? (groupCountMap.get(gk) || 1) : 1;
+            const status = getCsvRowStatus(row, groupStatusMap);
             const statusBadge = status === 'new'
               ? `<span class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-[9px] font-bold">New</span>`
               : status === 'update'
@@ -5506,7 +6028,10 @@
                 <td class="py-1.5 px-2 text-center"><input type="checkbox" data-csv-row-chk="${escapeHTML(row.id)}" ${checked ? 'checked' : ''} class="accent-indigo-500 cursor-pointer"></td>
                 <td class="py-1.5 px-2 text-slate-400 font-mono text-[10px]">#${escapeHTML(row.eventNumber)}</td>
                 <td class="py-1.5 px-2 max-w-[260px]">
-                  <div class="font-semibold text-slate-100 truncate" title="${escapeHTML(row.name)}">${escapeHTML(row.name)}</div>
+                  <div class="font-semibold text-slate-100 flex items-center gap-1.5">
+                    <span class="truncate" title="${escapeHTML(row.name)}">${escapeHTML(row.name)}</span>
+                    ${groupSize > 1 ? `<span class="shrink-0 px-1 py-0.2 rounded bg-indigo-500/20 border border-indigo-400/40 text-indigo-300 text-[9px] font-bold" title="Grouped with ${groupSize - 1} other slot${groupSize - 1 === 1 ? '' : 's'}">×${groupSize}</span>` : ''}
+                  </div>
                   ${subParts.length ? `<div class="text-[10px] text-slate-400 truncate" title="${escapeHTML(subParts.join(' • '))}">${escapeHTML(subParts.join(' • '))}</div>` : ''}
                 </td>
                 <td class="py-1.5 px-2"><span class="px-1.5 py-0.5 rounded text-[9px] font-extrabold uppercase ${style.tag}">${escapeHTML(mapped)}</span></td>
@@ -5535,7 +6060,7 @@
         const footerNote = document.getElementById('csvPreviewFooterNote');
         if (matching.length > LIMIT && !csvWizard.showAllRows) {
           footerNote.innerHTML = `
-            <span>Showing first ${LIMIT} of ${matching.length} matching rows (${toImport.length} selected for import).</span>
+            <span>Showing first ${LIMIT} of ${matching.length} matching rows (${toImport.length} slots → ${importGroups.length} events selected).</span>
             <button id="csvShowAllRowsBtn" type="button" class="text-indigo-300 hover:text-indigo-200 font-bold underline">Show all ${matching.length} rows</button>
           `;
           document.getElementById('csvShowAllRowsBtn')?.addEventListener('click', () => {
@@ -5543,17 +6068,18 @@
             renderCsvWizardPreview();
           });
         } else {
-          footerNote.textContent = `Showing ${matching.length} matching row${matching.length === 1 ? '' : 's'} (${toImport.length} selected for import).`;
+          footerNote.textContent = `Showing ${matching.length} matching row${matching.length === 1 ? '' : 's'} (${toImport.length} slot${toImport.length === 1 ? '' : 's'} → ${importGroups.length} event${importGroups.length === 1 ? '' : 's'} selected).`;
         }
 
         const removeUnlisted = Boolean(document.getElementById('csvRemoveUnlistedUnratedChk')?.checked) && unratedList.length > 0;
-        const hasActionableWork = (newCount + updateCount) > 0 || (csvWizard.destMode === 'new' && toImport.length > 0) || protectedList.some(e => !e.canceledInImport) || removeUnlisted;
+        const hasActionableWork = (newCount + updateCount) > 0 || (csvWizard.destMode === 'new' && importGroups.length > 0) || protectedList.some(e => !e.canceledInImport) || removeUnlisted;
         const confirmBtn = document.getElementById('confirmImportCsvBtn');
         confirmBtn.disabled = csvWizard.isImporting || !hasActionableWork;
         if (csvWizard.destMode === 'new') {
-          confirmBtn.textContent = `Create Con & Import ${toImport.length} Event${toImport.length === 1 ? '' : 's'}`;
+          const slotNote = csvWizard.groupByName && importGroups.length !== toImport.length ? ` (${toImport.length} slots)` : '';
+          confirmBtn.textContent = `Create Con & Import ${importGroups.length} Event${importGroups.length === 1 ? '' : 's'}${slotNote}`;
         } else if (newCount + updateCount > 0) {
-          confirmBtn.textContent = `Import ${newCount + updateCount} Change${newCount + updateCount === 1 ? '' : 's'} (+${newCount} / ↻${updateCount})`;
+          confirmBtn.textContent = `Import ${newCount + updateCount} Event Change${newCount + updateCount === 1 ? '' : 's'} (+${newCount} / ↻${updateCount})`;
         } else if (removeUnlisted || protectedList.some(e => !e.canceledInImport)) {
           confirmBtn.textContent = 'Apply Schedule Sync';
         } else {
@@ -5679,6 +6205,10 @@
       document.getElementById('csvRemoveUnlistedUnratedChk').addEventListener('change', () => {
         renderCsvWizardPreview();
       });
+      document.getElementById('csvGroupByNameChk')?.addEventListener('change', e => {
+        csvWizard.groupByName = Boolean(e.target.checked);
+        renderCsvWizardPreview();
+      });
 
       document.getElementById('confirmImportCsvBtn').addEventListener('click', async () => {
         if (!isAdmin() || !csvWizard.parsed || csvWizard.isImporting) return;
@@ -5775,25 +6305,24 @@
           const ops = [];
           let added = 0;
           let updated = 0;
+          let mergedDupes = 0;
           let flaggedCanceled = 0;
           let removedUnlisted = 0;
 
+          const csvAllEventNums = new Set(parsed.rows.map(r => String(r.eventNumber)));
+          const importGroups = buildCsvEventGroups(toImport);
           const nextCustomEvents = createdNewCon ? [] : [...customEvents];
-          const existingById = new Map(nextCustomEvents.map(ev => [String(ev.id), ev]));
-          const existingByNum = new Map();
-          nextCustomEvents.forEach(ev => {
-            if (ev.eventNumber !== undefined && ev.eventNumber !== null && String(ev.eventNumber).trim() !== '') {
-              existingByNum.set(String(ev.eventNumber), ev);
-            }
-          });
+          const redundantDeleteIds = new Set();
 
-          toImport.forEach(row => {
-            const existing = createdNewCon ? null : (existingById.get(row.id) || existingByNum.get(String(row.eventNumber)) || null);
-            const status = existing ? (isCsvRowDifferentFromExisting(row, existing) ? 'update' : 'same') : 'new';
-            if (status === 'same') return;
-            const docData = buildEventDocFromCsvRow(row, existing);
-            if (existing) {
-              const idx = nextCustomEvents.findIndex(e => String(e.id) === String(existing.id));
+          importGroups.forEach(group => {
+            const matchedDocs = createdNewCon ? [] : findExistingDocsForGroup(group, nextCustomEvents);
+            const primaryExisting = matchedDocs[0] || null;
+            const changed = !matchedDocs.length || isCsvGroupDifferentFromExisting(group, matchedDocs, csvAllEventNums);
+            if (!changed) return;
+
+            const docData = buildEventDocFromCsvGroup(group, matchedDocs, csvAllEventNums);
+            if (primaryExisting) {
+              const idx = nextCustomEvents.findIndex(e => String(e.id) === String(primaryExisting.id));
               if (idx >= 0) nextCustomEvents[idx] = docData;
               else nextCustomEvents.push(docData);
               updated++;
@@ -5801,6 +6330,7 @@
               nextCustomEvents.push(docData);
               added++;
             }
+
             if (db) {
               ops.push({
                 kind: 'set',
@@ -5808,7 +6338,32 @@
                 data: docData
               });
             }
+
+            // If multiple previously ungrouped docs were merged into one grouped doc, clean up the redundant extra docs
+            if (matchedDocs.length > 1) {
+              matchedDocs.slice(1).forEach(extraDoc => {
+                const extraId = String(extraDoc.id);
+                if (extraId !== String(docData.id) && !redundantDeleteIds.has(extraId)) {
+                  redundantDeleteIds.add(extraId);
+                  mergedDupes++;
+                  if (db) {
+                    ops.push({
+                      kind: 'delete',
+                      ref: doc(db, 'conventions', targetConId, 'customEvents', extraId)
+                    });
+                  }
+                }
+              });
+            }
           });
+
+          if (redundantDeleteIds.size) {
+            for (let i = nextCustomEvents.length - 1; i >= 0; i--) {
+              if (redundantDeleteIds.has(String(nextCustomEvents[i].id))) {
+                nextCustomEvents.splice(i, 1);
+              }
+            }
+          }
 
           if (!createdNewCon) {
             const { protectedList, unratedList } = getUnlistedExistingTteEvents();
