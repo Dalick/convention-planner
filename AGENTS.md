@@ -1,9 +1,19 @@
-# Project Rules: Single-File Web App
+# Project Rules: Zero-Build Modular Web App
 
 ## Architecture & Constraints
-- Keep the entire application self-contained in a single HTML file (`index.html`), including HTML, CSS, and JavaScript.
-- Do not introduce build steps, bundlers, or external npm dependencies unless explicitly requested.
-- Use clean, modern vanilla HTML5, CSS3, and ES6+ JavaScript.
+- Keep the application as a zero-build static web app using vanilla HTML5 (`index.html`), CSS3 (`styles.css`), and native ES6+ modules (`js/*.js`).
+- Do not introduce build steps, bundlers, frameworks, or external npm dependencies unless explicitly requested.
+- Organize JavaScript by feature/domain under `js/`:
+  - `js/config.js` — Firebase config, constants, palettes, and static defaults.
+  - `js/state.js` — Shared mutable `store`, pure helpers, selectors, and schedule builder.
+  - `js/firebase.js` — Firebase Auth, Firestore subscriptions, batch commits, and cloud sync.
+  - `js/admin.js` — Conventions, invites, attendance, member profiles/badges, and admin modals.
+  - `js/timeline.js` — Day tabs, type filters, timeline grid rendering, conflict highlights, and tooltips.
+  - `js/drawers.js` — Event details, Interests, Itinerary, Help guide drawers, and CSV/print exports.
+  - `js/event-modal.js` — Add/Edit/Delete event modal logic.
+  - `js/csv-import.js` — Tabletop Events CSV parser, grouping/diffing, and import wizard.
+  - `js/main.js` — Entry point, core UI/scroll/filter wiring, and app boot.
+- Keep `firebaseConfig` in `js/config.js` untouched unless explicitly instructed.
 - This app is hosted live on GitHub Pages; pushing to `main` deploys to production.
 
 ## Firebase & Data Safety Guardrails
